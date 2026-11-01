@@ -1,0 +1,54 @@
+name: dentaldesk
+description: >-
+  DentalDesk desktop client — clinic management for dentists.
+  Farsi-first RTL UI for Windows and Linux, talking to the DentalDesk
+  Spring Boot backend over REST.
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.13.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  http: ^1.2.0
+  provider: ^6.1.2
+  shared_preferences: ^2.3.2
+  file_picker: ^8.1.2
+  intl: any
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+  flutter_launcher_icons: ^0.14.4
+
+# Desktop launcher icons are generated from the master 1024x1024 PNG:
+#     dart run flutter_launcher_icons
+# (0.14.x covers Windows + macOS; with flutter_launcher_icons >= 6.x the same
+#  image_path also covers Linux via `platforms: { linux: true }` — the Linux
+#  master icon is assets/icon/app_icon.png.)
+flutter_launcher_icons:
+  image_path: assets/icon/app_icon.png
+  windows:
+    generate: true
+    image_path: assets/icon/app_icon.png
+  macos:
+    generate: true
+    image_path: assets/icon/app_icon.png
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/icon/app_icon.png
+  fonts:
+    - family: Vazirmatn
+      fonts:
+        - asset: assets/fonts/Vazirmatn-Regular.ttf
+        - asset: assets/fonts/Vazirmatn-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Vazirmatn-Bold.ttf
+          weight: 700

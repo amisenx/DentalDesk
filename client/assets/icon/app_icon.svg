@@ -1,0 +1,173 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  DentalDesk app icon — master 1024x1024 SVG.
+  Warm apricot squircle, realistic pearl-white molar, golden orbit swoosh,
+  4-point sparkle. Deliberately NO face on the tooth (healthcare-grade).
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <!-- Base: vibrant apricot gradient -->
+    <linearGradient id="baseGrad" x1="0" y1="0" x2="0.25" y2="1">
+      <stop offset="0" stop-color="#FFB885"/>
+      <stop offset="0.55" stop-color="#F98A4E"/>
+      <stop offset="1" stop-color="#EB612C"/>
+    </linearGradient>
+
+    <!-- Subtle top gloss -->
+    <linearGradient id="glossGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.42"/>
+      <stop offset="0.45" stop-color="#FFFFFF" stop-opacity="0.10"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+
+    <!-- Soft radial glow behind the tooth -->
+    <radialGradient id="haloGrad" cx="0.5" cy="0.42" r="0.55">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.20"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- Enamel: lit from the top-left, warm shade to the bottom-right -->
+    <linearGradient id="toothGrad" x1="0.15" y1="0" x2="0.85" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="0.45" stop-color="#FAF7F2"/>
+      <stop offset="0.8" stop-color="#E4DED4"/>
+      <stop offset="1" stop-color="#CFC7BA"/>
+    </linearGradient>
+
+    <!-- Occlusal (chewing) surface tint -->
+    <linearGradient id="occlusalGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#C4BAA9" stop-opacity="0.85"/>
+      <stop offset="1" stop-color="#C4BAA9" stop-opacity="0"/>
+    </linearGradient>
+
+    <!-- Golden-apricot swoosh -->
+    <linearGradient id="swooshGrad" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0" stop-color="#FFD27A"/>
+      <stop offset="0.6" stop-color="#FFB35C"/>
+      <stop offset="1" stop-color="#FF9E4F"/>
+    </linearGradient>
+
+    <!-- Drop shadow for the tooth (portable feOffset/blur/merge) -->
+    <filter id="toothShadow" x="-30%" y="-30%" width="160%" height="170%">
+      <feOffset in="SourceAlpha" dx="0" dy="24" result="off"/>
+      <feGaussianBlur in="off" stdDeviation="20" result="blur"/>
+      <feColorMatrix in="blur" type="matrix"
+        values="0 0 0 0 0.42
+                0 0 0 0 0.16
+                0 0 0 0 0.04
+                0 0 0 0.40 0" result="shadow"/>
+      <feMerge>
+        <feMergeNode in="shadow"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+
+    <filter id="softBlur" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="14"/>
+    </filter>
+
+    <filter id="blur8" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="8"/>
+    </filter>
+
+    <filter id="blur3" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="3"/>
+    </filter>
+
+    <filter id="glowBlur" x="-80%" y="-80%" width="260%" height="260%">
+      <feGaussianBlur stdDeviation="10"/>
+    </filter>
+
+    <clipPath id="squircleClip">
+      <rect x="0" y="0" width="1024" height="1024" rx="232"/>
+    </clipPath>
+
+    <!-- Anatomical molar: two cusps + central groove, cervical neck,
+         two splayed roots with a notch -->
+    <path id="toothPath" d="M 432 306
+             C 410 316 392 336 382 366
+             C 362 420 362 490 380 556
+             C 394 612 402 690 420 748
+             C 430 782 444 802 462 798
+             C 482 793 486 730 496 692
+             C 503 668 510 660 512 660
+             C 514 660 521 668 528 692
+             C 538 730 542 793 562 798
+             C 580 802 594 782 604 748
+             C 622 690 630 612 644 556
+             C 662 490 662 420 642 366
+             C 632 336 614 316 592 306
+             C 570 296 548 300 528 310
+             C 522 313 518 315 512 315
+             C 506 315 502 313 496 310
+             C 476 300 454 296 432 306 Z"/>
+
+    <clipPath id="toothClip">
+      <use href="#toothPath"/>
+    </clipPath>
+  </defs>
+
+  <!-- Squircle base -->
+  <rect x="0" y="0" width="1024" height="1024" rx="232" fill="url(#baseGrad)"/>
+
+  <g clip-path="url(#squircleClip)">
+    <!-- halo + top gloss -->
+    <rect x="0" y="0" width="1024" height="1024" fill="url(#haloGrad)"/>
+    <rect x="0" y="0" width="1024" height="540" fill="url(#glossGrad)"/>
+
+    <!-- Back half of the golden orbit swoosh (behind the tooth) -->
+    <path d="M 168 606 C 252 830, 772 830, 858 534"
+          fill="none" stroke="url(#swooshGrad)" stroke-width="42"
+          stroke-linecap="round" opacity="0.92"/>
+
+    <!-- Realistic molar -->
+    <g filter="url(#toothShadow)">
+      <use href="#toothPath" fill="url(#toothGrad)"/>
+      <g clip-path="url(#toothClip)">
+        <!-- occlusal surface: shaded top band fading down -->
+        <ellipse cx="512" cy="330" rx="150" ry="46" fill="url(#occlusalGrad)"/>
+        <!-- central fissure groove between the two cusps -->
+        <path d="M 512 316 C 507 332 517 346 511 362"
+              fill="none" stroke="#A2967F" stroke-width="4"
+              stroke-linecap="round" opacity="0.55" filter="url(#blur3)"/>
+        <!-- right-side form shadow -->
+        <ellipse cx="620" cy="520" rx="46" ry="130" fill="#8D8271"
+                 opacity="0.30" filter="url(#softBlur)"/>
+        <!-- root tips + notch shading -->
+        <ellipse cx="512" cy="770" rx="120" ry="52" fill="#9A8F7D"
+                 opacity="0.35" filter="url(#softBlur)"/>
+        <ellipse cx="512" cy="672" rx="26" ry="40" fill="#8D8271"
+                 opacity="0.30" filter="url(#blur8)"/>
+        <!-- specular highlight: upper-left crown -->
+        <ellipse cx="446" cy="408" rx="46" ry="86" transform="rotate(-16 446 408)"
+                 fill="#FFFFFF" opacity="0.9" filter="url(#softBlur)"/>
+        <!-- crisp rim light along the left edge -->
+        <path d="M 398 348 C 376 416 378 492 394 552"
+              fill="none" stroke="#FFFFFF" stroke-width="7"
+              stroke-linecap="round" opacity="0.85" filter="url(#blur3)"/>
+        <!-- subtle lower-right inner shade -->
+        <ellipse cx="560" cy="700" rx="96" ry="64" fill="#B4A996"
+                 opacity="0.30" filter="url(#softBlur)"/>
+      </g>
+      <!-- thin enamel edge definition -->
+      <use href="#toothPath" fill="none" stroke="#A79C8B" stroke-width="2.5" opacity="0.5"/>
+    </g>
+
+    <!-- Front half of the orbit swoosh (crosses in front of the tooth) -->
+    <path d="M 316 748 C 424 812, 600 812, 708 736"
+          fill="none" stroke="url(#swooshGrad)" stroke-width="30"
+          stroke-linecap="round"/>
+
+    <!-- Crisp 4-point sparkle, top-right -->
+    <path d="M 792 150 C 801 210 828 237 888 246 C 828 255 801 282 792 342
+             C 783 282 756 255 696 246 C 756 237 783 210 792 150 Z"
+          fill="#FFFFFF" opacity="0.55" filter="url(#glowBlur)"/>
+    <path d="M 792 158 C 800 214 826 240 882 248 C 826 256 800 282 792 338
+             C 784 282 758 256 734 248 C 758 240 784 214 792 158 Z"
+          fill="#FFFFFF"/>
+  </g>
+
+  <!-- hairline inner edge highlight -->
+  <rect x="1.5" y="1.5" width="1021" height="1021" rx="230.5" fill="none"
+        stroke="#FFFFFF" stroke-opacity="0.28" stroke-width="3"/>
+</svg>
