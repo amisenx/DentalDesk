@@ -1,0 +1,44 @@
+# ==================== Java / Maven ====================
+target/
+*.class
+*.log
+
+# ==================== IDE files ====================
+.idea/
+*.iml
+*.ipr
+*.iws
+.classpath
+.project
+.settings/
+.vscode/
+.DS_Store
+
+# ============ Repo-local toolchain / scratch ============
+# Local Flutter SDK, Maven repository, debs, X11 helpers, icon tooling (~5 GB)
+.runtime/
+
+# ============ Local data (recreated on first app start) ============
+# SQLite database and uploaded patient attachments are runtime data
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+uploads/
+
+# ============ Secrets / credentials / signing keys ============
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+id_rsa*
+*credential*.properties
+*credential*.yaml
+*credential*.yml
+*secret*.properties
+*secret*.yaml
+*secret*.yml
