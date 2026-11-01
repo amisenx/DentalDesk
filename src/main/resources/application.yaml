@@ -1,0 +1,47 @@
+spring:
+  application:
+    name: DentalDesk
+
+  messages:
+    basename: messages
+    encoding: UTF-8
+    fallback-to-system-locale: false
+
+  # ---------------------------------------------------------------------
+  # Lightweight, self-contained storage: a single SQLite file.
+  # The file is created next to the working directory on first start.
+  # It can be overridden with the standard SPRING_DATASOURCE_URL env var.
+  # ---------------------------------------------------------------------
+  datasource:
+    url: jdbc:sqlite:dentaldesk.db
+    driver-class-name: org.sqlite.JDBC
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: true
+        # Hibernate has no built-in SQLite dialect; the community one is used
+        dialect: org.hibernate.community.dialect.SQLiteDialect
+
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 12MB
+
+logging:
+  level:
+    org.hibernate.SQL: info
+
+server:
+  port: 8082
+
+dentaldesk:
+  storage:
+    # Where uploaded attachments (X-rays, documents, ...) are stored.
+    attachment-dir: ./uploads/attachments
+  dashboard:
+    # How many upcoming appointments are listed on the dashboard.
+    upcoming-limit: 10
