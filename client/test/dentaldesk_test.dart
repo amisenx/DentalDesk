@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:dentaldesk/core/api/models.dart';
 import 'package:dentaldesk/core/l10n/strings.dart';
+import 'package:dentaldesk/core/settings.dart';
 import 'package:dentaldesk/core/theme/dd_colors.dart';
 import 'package:dentaldesk/core/theme/dd_theme.dart';
 import 'package:dentaldesk/core/utils/fa.dart';
@@ -10,6 +13,7 @@ import 'package:dentaldesk/core/utils/jalali.dart';
 import 'package:dentaldesk/core/widgets/dd_line_chart.dart';
 import 'package:dentaldesk/core/widgets/dental_chart.dart';
 import 'package:dentaldesk/core/widgets/jalali_date_picker.dart';
+import 'package:dentaldesk/features/settings/settings_page.dart';
 
 void main() {
   group('Jalali conversion (matches backend jalaali-js port)', () {
@@ -325,6 +329,34 @@ void main() {
 
     expect(find.text(S.emptyChart), findsOneWidget);
     expect(find.text(jalaliMonths[0]), findsNothing);
+  });
+
+  // Regression: the test-connection button runs inside a tap handler, so it
+  // must use read (not watch) for AppSettings — a listening provider access
+  // from an event handler throws in debug mode.
+  testWidgets('settings test-connection button reads settings safely',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({
+      'dentaldesk.server.url': 'http://127.0.0.1:9', // unreachable on purpose
+    });
+    final settings = await AppSettings.load();
+    await tester.pumpWidget(
+      ChangeNotifierProvider<AppSettings>.value(
+        value: settings,
+        child: MaterialApp(
+          theme: buildDDTheme(),
+          home: const Scaffold(body: SettingsPage()),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    await tester.tap(find.text(S.testConnection));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+
+    // No provider assertion was thrown; the page survived the tap.
+    expect(find.byType(SettingsPage), findsOneWidget);
   });
   dentalChartGeometryTests();
 }

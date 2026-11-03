@@ -86,7 +86,9 @@ class _SettingsPageState extends State<SettingsPage> {
   Future<void> _testConnection() async {
     setState(() => _busy = true);
     final api = context.api;
-    final settings = context.settings;
+    // read, not watch: this runs inside a tap handler, where a listening
+    // provider access throws in debug mode.
+    final settings = context.settingsRead;
     try {
       await api.dashboard(_urlController.text);
       if (mounted) {
