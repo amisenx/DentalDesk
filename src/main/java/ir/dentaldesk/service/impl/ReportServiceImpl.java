@@ -85,7 +85,7 @@ public class ReportServiceImpl implements ReportService {
         }
 
         List<TreatmentSession> sessions = treatmentSessionRepository
-                .findByDentalRecordIdOrderBySessionNumberAsc(record.getId());
+                .findByDentalRecordIdAndIsDeletedFalseOrderBySessionNumberAsc(record.getId());
 
         byte[] content = renderPatientRecordReport(patient, record, sessions);
 
@@ -147,7 +147,7 @@ public class ReportServiceImpl implements ReportService {
     public ReportDownload generateSessionReport(Long sessionId) {
 
         TreatmentSession session = treatmentSessionRepository
-                .findById(sessionId)
+                .findByIdAndIsDeletedFalse(sessionId)
                 .orElseThrow(() -> new BusinessException("treatment.session.not.found"));
 
         DentalRecord record = session.getDentalRecord();
@@ -429,7 +429,10 @@ public class ReportServiceImpl implements ReportService {
         label.addCell(labelCell);
         document.add(label);
 
-        PdfPTable grid = table(3, 33, 33, 34);
+        // Two images per row at up to 240pt each — about twice the
+        // linear size of the old 3-column/120pt grid, while the table
+        // still spans the full content width and splits across pages.
+        PdfPTable grid = table(2, 50, 50);
 
         int added = 0;
         for (Attachment image : stageImages) {
@@ -442,7 +445,7 @@ public class ReportServiceImpl implements ReportService {
             try {
                 Image picture = Image.getInstance(
                         fileStore.read(image.getFilePath()));
-                picture.scaleToFit(120f, 120f);
+                picture.scaleToFit(240f, 240f);
                 picture.setAlignment(Element.ALIGN_CENTER);
                 cell.addElement(picture);
             } catch (Exception ex) {
@@ -473,7 +476,7 @@ public class ReportServiceImpl implements ReportService {
         }
 
         // Complete the last row so the grid stays balanced.
-        for (int i = 0; i < (3 - added % 3) % 3; i++) {
+        for (int i = 0; i < (2 - added % 2) % 2; i++) {
             PdfPCell filler = new PdfPCell();
             filler.setBorder(Rectangle.NO_BORDER);
             grid.addCell(filler);
