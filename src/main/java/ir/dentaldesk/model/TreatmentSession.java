@@ -74,6 +74,15 @@ public class TreatmentSession {
     @Column(nullable = false)
     private BigDecimal remainingAmount = BigDecimal.ZERO;
 
+    /**
+     * Soft-delete flag: deleting a session only marks it, the row (and
+     * its teeth/images) stay in the database for potential recovery.
+     * Nullable on purpose — SQLite cannot add a NOT NULL column to an
+     * existing table, so the startup backfill in
+     * {@code LegacyDataMigrator} assigns FALSE to legacy rows.
+     */
+    private Boolean isDeleted;
+
 
     /**
      * The teeth treated during this session, each with its own
@@ -99,6 +108,7 @@ public class TreatmentSession {
 
         createdAt = LocalDateTime.now();
         updatedAt = LocalDateTime.now();
+        isDeleted = false;
 
         if (status == null) {
             status = TreatmentSessionStatus.SCHEDULED;

@@ -41,6 +41,9 @@ public interface AttachmentRepository extends JpaRepository<Attachment, Long> {
             join tooth.treatmentSession session
             join session.dentalRecord record
             where record.patient.id = :patientId
+              and coalesce(session.isDeleted, false) = false
+              and coalesce(record.isDeleted, false) = false
+              and coalesce(record.patient.isDeleted, false) = false
             order by image.uploadedAt desc
             """)
     List<Attachment> findAllByPatientId(@Param("patientId") Long patientId);

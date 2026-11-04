@@ -70,6 +70,12 @@ public class TreatmentSessionServiceImpl implements TreatmentSessionService {
                 .findByPatientId(patient.getId())
                 .orElseThrow(() -> new BusinessException("dental.record.not.found"));
 
+        // A new session is a reservation and can only be booked for
+        // today or the future — never for a past date.
+        if (dto.getTreatmentDate().toLocalDate().isBefore(LocalDate.now())) {
+            throw new BusinessException("treatment.session.date.past");
+        }
+
         TreatmentSession session = treatmentSessionMapper.toEntity(dto);
         session.setDentalRecord(dentalRecord);
         session.setSessionNumber(resolveSessionNumber(
@@ -111,25 +117,14 @@ public class TreatmentSessionServiceImpl implements TreatmentSessionService {
 
         TreatmentSession session = findSession(sessionId);
 
-        // Physical image files of every treated tooth are removed
-        // after the metadata; a failure is only logged (see
-        // AttachmentFileStore#deleteQuietly).
-        List<String> imageFiles = collectSessionImageFiles(session);
-
-        // Teeth (and with them their image metadata) are deleted
-        // explicitly and flushed BEFORE the session delete: the child
-        // rows must be physically gone so no managed tooth still
-        // references the removed session during the later flush
-        // (TransientPropertyValueException).
-        toothRepository.deleteAll(
-                toothRepository.findByTreatmentSessionIdOrderByIdAsc(sessionId));
-        toothRepository.flush();
-
-        treatmentSessionRepository.delete(session);
+        // Soft delete: the row, its teeth and its image metadata (and
+        // the physical files) all stay in place for potential recovery;
+        // the session simply disappears from every list, search and
+        // report. Only the financial aggregates are recomputed.
+        session.setIsDeleted(true);
+        treatmentSessionRepository.save(session);
 
         recalculateRecordTotals(session.getDentalRecord());
-
-        imageFiles.forEach(fileStore::deleteQuietly);
     }
 
     @Override
@@ -141,7 +136,7 @@ public class TreatmentSessionServiceImpl implements TreatmentSessionService {
         }
 
         return treatmentSessionRepository
-                .findByDentalRecordPatientIdOrderByTreatmentDateDesc(patientId)
+                .findByDentalRecordPatientIdAndIsDeletedFalseOrderByTreatmentDateDesc(patientId)
                 .stream()
                 .map(this::toDto)
                 .toList();
@@ -152,7 +147,7 @@ public class TreatmentSessionServiceImpl implements TreatmentSessionService {
     public List<TreatmentSessionResponseDto> findByDentalRecord(Long dentalRecordId) {
 
         return treatmentSessionRepository
-                .findByDentalRecordIdOrderBySessionNumberAsc(dentalRecordId)
+                .findByDentalRecordIdAndIsDeletedFalseOrderBySessionNumberAsc(dentalRecordId)
                 .stream()
                 .map(this::toDto)
                 .toList();
@@ -448,23 +443,6 @@ public class TreatmentSessionServiceImpl implements TreatmentSessionService {
                 .orElseThrow(() -> new BusinessException("tooth.not.found"));
     }
 
-    private List<String> collectSessionImageFiles(TreatmentSession session) {
-
-        List<String> files = new ArrayList<>();
-
-        if (session.getTeeth() != null) {
-            for (TreatmentSessionTooth tooth : session.getTeeth()) {
-                if (tooth.getAttachments() != null) {
-                    tooth.getAttachments().stream()
-                            .map(Attachment::getFilePath)
-                            .forEach(files::add);
-                }
-            }
-        }
-
-        return files;
-    }
-
     private ToothImagesResponseDto groupImages(
             Long toothId,
             List<TreatmentSessionTooth> teeth
@@ -582,7 +560,7 @@ public class TreatmentSessionServiceImpl implements TreatmentSessionService {
     private void recalculateRecordTotals(DentalRecord dentalRecord) {
 
         List<TreatmentSession> sessions = treatmentSessionRepository
-                .findByDentalRecordIdOrderBySessionNumberAsc(dentalRecord.getId());
+                .findByDentalRecordIdAndIsDeletedFalseOrderBySessionNumberAsc(dentalRecord.getId());
 
         BigDecimal totalCost = sessions.stream()
                 .map(this::sessionCost)
@@ -616,7 +594,7 @@ public class TreatmentSessionServiceImpl implements TreatmentSessionService {
     private TreatmentSession findSession(Long sessionId) {
 
         return treatmentSessionRepository
-                .findById(sessionId)
+                .findByIdAndIsDeletedFalse(sessionId)
                 .orElseThrow(() -> new BusinessException("treatment.session.not.found"));
     }
 }

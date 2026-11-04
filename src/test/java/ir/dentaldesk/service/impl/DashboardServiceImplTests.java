@@ -5,6 +5,9 @@ import ir.dentaldesk.TestData;
 import ir.dentaldesk.dto.DashboardResponseDto;
 import ir.dentaldesk.dto.MonthlyStatDto;
 import ir.dentaldesk.dto.PatientResponseDto;
+import ir.dentaldesk.model.TreatmentSession;
+import ir.dentaldesk.repository.DentalRecordRepository;
+import ir.dentaldesk.repository.TreatmentSessionRepository;
 import ir.dentaldesk.service.DashboardService;
 import ir.dentaldesk.service.PatientService;
 import ir.dentaldesk.service.TreatmentSessionService;
@@ -27,6 +30,12 @@ class DashboardServiceImplTests extends AbstractIntegrationTest {
 
     @Autowired
     private TreatmentSessionService treatmentSessionService;
+
+    @Autowired
+    private TreatmentSessionRepository treatmentSessionRepository;
+
+    @Autowired
+    private DentalRecordRepository dentalRecordRepository;
 
     @Test
     void dashboardIsEmptyOnFreshDatabase() {
@@ -101,16 +110,19 @@ class DashboardServiceImplTests extends AbstractIntegrationTest {
         PatientResponseDto patient = patientService.save(TestData.validRegistration());
 
         // A session dated 40 days ago — always an earlier Jalali month:
-        // its payment belongs to that month's bucket only.
+        // its payment belongs to that month's bucket only. Past-dated
+        // rows are persisted directly (the reservation API only allows
+        // today/future dates).
         LocalDateTime backThen =
                 java.time.LocalDate.now().minusDays(40).atTime(12, 0);
 
-        treatmentSessionService.createSession(
-                TestData.validSession(patient.getId())
-                        .treatmentDate(backThen)
-                        .sessionCost(BigDecimal.valueOf(500_000))
-                        .paidAmount(BigDecimal.valueOf(500_000))
-                        .build());
+        var record = dentalRecordRepository.findByPatientId(patient.getId()).orElseThrow();
+        treatmentSessionRepository.save(TreatmentSession.builder()
+                .dentalRecord(record)
+                .treatmentDate(backThen)
+                .sessionCost(BigDecimal.valueOf(500_000))
+                .paidAmount(BigDecimal.valueOf(500_000))
+                .build());
 
         DashboardResponseDto dashboard = dashboardService.getDashboard();
 
@@ -124,5 +136,25 @@ class DashboardServiceImplTests extends AbstractIntegrationTest {
                 .map(MonthlyStatDto::getAmount)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
         assertThat(seriesTotal).isEqualByComparingTo("500000");
+    }
+
+    @Test
+    void softDeletedSessionsDoNotCountAsIncomeAnymore() {
+
+        PatientResponseDto patient = patientService.save(TestData.validRegistration());
+
+        var session = treatmentSessionService.createSession(
+                TestData.validSession(patient.getId())
+                        .paidAmount(BigDecimal.valueOf(700_000))
+                        .build());
+
+        assertThat(dashboardService.getDashboard().getMonthIncome())
+                .isEqualByComparingTo("700000");
+
+        treatmentSessionService.deleteSession(session.getId());
+
+        DashboardResponseDto dashboard = dashboardService.getDashboard();
+        assertThat(dashboard.getMonthIncome()).isEqualByComparingTo("0");
+        assertThat(dashboard.getTotalDebt()).isEqualByComparingTo("0");
     }
 }

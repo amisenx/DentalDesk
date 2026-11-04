@@ -45,6 +45,33 @@ public class LegacyDataMigrator implements ApplicationRunner {
     public void run(ApplicationArguments args) {
         migrateTreatedTeeth();
         migrateSessionStatuses();
+        migrateSessionDeletedFlags();
+    }
+
+    /**
+     * Backfills the soft-delete flag of sessions recorded before the
+     * column existed: every legacy row is active (FALSE). Idempotent —
+     * rows that already carry a value are never touched.
+     */
+    @Transactional
+    public void migrateSessionDeletedFlags() {
+
+        int backfilled = 0;
+
+        for (TreatmentSession session : sessionRepository.findAll()) {
+
+            if (session.getIsDeleted() != null) {
+                continue;
+            }
+
+            session.setIsDeleted(false);
+            sessionRepository.save(session);
+            backfilled++;
+        }
+
+        if (backfilled > 0) {
+            log.info("Session soft-delete backfill done: {} legacy sessions marked active", backfilled);
+        }
     }
 
     /**

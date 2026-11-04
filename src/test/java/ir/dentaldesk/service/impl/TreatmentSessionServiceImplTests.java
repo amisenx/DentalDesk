@@ -9,7 +9,10 @@ import ir.dentaldesk.dto.TreatmentSessionCreateDto;
 import ir.dentaldesk.dto.TreatmentSessionResponseDto;
 import ir.dentaldesk.dto.TreatmentSessionUpdateDto;
 import ir.dentaldesk.exception.BusinessException;
+import ir.dentaldesk.model.TreatmentSession;
 import ir.dentaldesk.model.enumeration.TreatmentSessionStatus;
+import ir.dentaldesk.repository.DentalRecordRepository;
+import ir.dentaldesk.repository.TreatmentSessionRepository;
 import ir.dentaldesk.service.PatientService;
 import ir.dentaldesk.service.TreatmentSessionService;
 import org.junit.jupiter.api.Test;
@@ -31,6 +34,12 @@ class TreatmentSessionServiceImplTests extends AbstractIntegrationTest {
 
     @Autowired
     private PatientService patientService;
+
+    @Autowired
+    private TreatmentSessionRepository treatmentSessionRepository;
+
+    @Autowired
+    private DentalRecordRepository dentalRecordRepository;
 
     private PatientResponseDto registerPatient() {
         return patientService.save(TestData.validRegistration());
@@ -551,6 +560,27 @@ class TreatmentSessionServiceImplTests extends AbstractIntegrationTest {
             TreatmentSessionStatus status
     ) {
 
+        // Past-dated fixtures simulate history: the reservation rule
+        // (today/future only) applies to API creation, so these rows
+        // are persisted straight through the repository.
+        if (when.toLocalDate().isBefore(LocalDate.now())) {
+            var record = dentalRecordRepository.findByPatientId(patientId).orElseThrow();
+            var entity = TreatmentSession.builder()
+                    .dentalRecord(record)
+                    .treatmentDate(when)
+                    .sessionCost(BigDecimal.valueOf(cost))
+                    .paidAmount(BigDecimal.ZERO)
+                    .status(status)
+                    .build();
+            var saved = treatmentSessionRepository.save(entity);
+            return TreatmentSessionResponseDto.builder()
+                    .id(saved.getId())
+                    .sessionNumber(saved.getSessionNumber())
+                    .treatmentDate(when)
+                    .status(status)
+                    .build();
+        }
+
         TreatmentSessionResponseDto session = treatmentSessionService.createSession(
                 TestData.validSession(patientId)
                         .treatmentDate(when)
@@ -783,5 +813,67 @@ class TreatmentSessionServiceImplTests extends AbstractIntegrationTest {
                 .findById(completedPastSession.getId())
                 .getStatus())
                 .isEqualTo(TreatmentSessionStatus.COMPLETED);
+    }
+
+    // ------------------------------------------- reservation date rules
+
+    @Test
+    void createRejectsPastDatesButAllowsTodayAndFuture() {
+
+        PatientResponseDto patient = registerPatient();
+        var dto = TestData.validSession(patient.getId());
+
+        assertThatThrownBy(() -> treatmentSessionService.createSession(
+                dto.treatmentDate(LocalDateTime.now().minusDays(1)).build()))
+                .isInstanceOf(BusinessException.class)
+                .extracting(e -> ((BusinessException) e).getErrorKey())
+                .isEqualTo("treatment.session.date.past");
+
+        var today = treatmentSessionService.createSession(
+                dto.treatmentDate(LocalDateTime.now()).build());
+        assertThat(today.getId()).isNotNull();
+
+        var future = treatmentSessionService.createSession(
+                dto.treatmentDate(LocalDateTime.now().plusDays(7)).build());
+        assertThat(future.getId()).isNotNull();
+    }
+
+    // --------------------------------------------------------- soft delete
+
+    @Test
+    void softDeletedSessionDisappearsFromEveryViewButStaysInTheDatabase() {
+
+        PatientResponseDto patient = registerPatient();
+        TreatmentSessionResponseDto session = createSession(patient.getId(), 1_000_000, 500_000);
+
+        treatmentSessionService.deleteSession(session.getId());
+
+        // Invisible through the API…
+        assertThatThrownBy(() -> treatmentSessionService.findById(session.getId()))
+                .isInstanceOf(BusinessException.class);
+        assertThat(treatmentSessionService.findByPatient(patient.getId())).isEmpty();
+        assertThat(treatmentSessionService.search(null, null, null, null, null)).isEmpty();
+        assertThat(treatmentSessionService.findByDay(LocalDate.now())).isEmpty();
+
+        // …but the row is still there, flagged — soft delete.
+        TreatmentSession row = treatmentSessionRepository.findById(session.getId()).orElseThrow();
+        assertThat(row.getIsDeleted()).isTrue();
+    }
+
+    @Test
+    void deletingAPatientHidesTheirSessionsFromSearchAndDayList() {
+
+        PatientResponseDto patient = registerPatient();
+        createSession(patient.getId(), 0, 0);
+        assertThat(treatmentSessionService.search(null, null, null, null, null)).hasSize(1);
+
+        patientService.delete(patient.getId());
+
+        assertThat(treatmentSessionService.search(null, null, null, null, null)).isEmpty();
+        assertThat(treatmentSessionService.findByDay(LocalDate.now())).isEmpty();
+        assertThatThrownBy(() -> treatmentSessionService.findByPatient(patient.getId()))
+                .isInstanceOf(BusinessException.class)
+                .extracting(e -> ((BusinessException) e).getErrorKey())
+                .isEqualTo("patient.not.found");
     }
 }

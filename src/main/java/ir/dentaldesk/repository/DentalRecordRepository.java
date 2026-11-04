@@ -19,7 +19,19 @@ public interface DentalRecordRepository extends JpaRepository<DentalRecord, Long
 
     Optional<DentalRecord> findByPatientId(Long patientId);
 
-    List<DentalRecord> findByTotalDebtGreaterThanOrderByTotalDebtDesc(BigDecimal totalDebt);
+    /**
+     * Records with an outstanding balance, highest debt first. Records
+     * of soft-deleted patients are excluded.
+     */
+    @Query("""
+            select d from DentalRecord d
+            join fetch d.patient p
+            where d.totalDebt > :totalDebt
+              and coalesce(d.isDeleted, false) = false
+              and coalesce(p.isDeleted, false) = false
+            order by d.totalDebt desc
+            """)
+    List<DentalRecord> findByTotalDebtGreaterThanOrderByTotalDebtDesc(@Param("totalDebt") BigDecimal totalDebt);
 
     /**
      * Highest used record id; used to generate a unique sequential record number.
@@ -28,8 +40,14 @@ public interface DentalRecordRepository extends JpaRepository<DentalRecord, Long
     Long findMaxId();
 
     /**
-     * Sum of all outstanding debts across dental records.
+     * Sum of all outstanding debts across active dental records
+     * (soft-deleted records and records of deleted patients excluded).
      */
-    @Query("select coalesce(sum(d.totalDebt), 0) from DentalRecord d")
+    @Query("""
+            select coalesce(sum(d.totalDebt), 0) from DentalRecord d
+            join d.patient p
+            where coalesce(d.isDeleted, false) = false
+              and coalesce(p.isDeleted, false) = false
+            """)
     BigDecimal sumTotalDebt();
 }

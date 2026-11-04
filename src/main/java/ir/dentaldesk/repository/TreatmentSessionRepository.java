@@ -26,7 +26,7 @@ public interface TreatmentSessionRepository extends JpaRepository<TreatmentSessi
             "dentalRecord",
             "dentalRecord.patient"
     })
-    List<TreatmentSession> findByDentalRecordIdOrderBySessionNumberAsc(Long dentalRecordId);
+    List<TreatmentSession> findByDentalRecordIdAndIsDeletedFalseOrderBySessionNumberAsc(Long dentalRecordId);
 
     @EntityGraph(attributePaths = {
             "teeth",
@@ -34,12 +34,10 @@ public interface TreatmentSessionRepository extends JpaRepository<TreatmentSessi
             "dentalRecord",
             "dentalRecord.patient"
     })
-    List<TreatmentSession> findByDentalRecordPatientIdOrderByTreatmentDateDesc(Long patientId);
+    List<TreatmentSession> findByDentalRecordPatientIdAndIsDeletedFalseOrderByTreatmentDateDesc(Long patientId);
 
     /**
-     * Single-session lookup with the full tooth/image graph loaded —
-     * used whenever the session is returned to a client or rendered
-     * into a report.
+     * Single-session lookup with the full tooth/image graph loaded.
      */
     @Override
     @EntityGraph(attributePaths = {
@@ -49,6 +47,19 @@ public interface TreatmentSessionRepository extends JpaRepository<TreatmentSessi
             "dentalRecord.patient"
     })
     Optional<TreatmentSession> findById(Long id);
+
+    /**
+     * Same lookup, but soft-deleted sessions are invisible here — used
+     * whenever the session is returned to a client or rendered into a
+     * report.
+     */
+    @EntityGraph(attributePaths = {
+            "teeth",
+            "teeth.attachments",
+            "dentalRecord",
+            "dentalRecord.patient"
+    })
+    Optional<TreatmentSession> findByIdAndIsDeletedFalse(Long id);
 
     boolean existsByIdAndDentalRecordId(Long id, Long dentalRecordId);
 
@@ -61,15 +72,26 @@ public interface TreatmentSessionRepository extends JpaRepository<TreatmentSessi
 
     /**
      * Total amount paid during the given date range (dashboard income).
+     * Soft-deleted sessions and sessions of soft-deleted records or
+     * patients never count as income.
      */
-    @Query("select coalesce(sum(s.paidAmount), 0) from TreatmentSession s where s.treatmentDate between :start and :end")
+    @Query("""
+            select coalesce(sum(s.paidAmount), 0) from TreatmentSession s
+                join s.dentalRecord r
+                join r.patient p
+            where s.treatmentDate between :start and :end
+              and coalesce(s.isDeleted, false) = false
+              and coalesce(r.isDeleted, false) = false
+              and coalesce(p.isDeleted, false) = false
+            """)
     BigDecimal sumPaidAmountBetween(@Param("start") LocalDateTime start, @Param("end") LocalDateTime end);
 
     /**
      * Cross-patient session search: every criterion is optional and
      * combined with AND. {@code recordNumber} matches exactly;
      * {@code patientName} matches as a case-insensitive substring on
-     * first or last name.
+     * first or last name. Soft-deleted sessions and sessions of
+     * soft-deleted patients/records are never returned.
      */
     @Query("""
             select s from TreatmentSession s
@@ -82,6 +104,9 @@ public interface TreatmentSessionRepository extends JpaRepository<TreatmentSessi
                    or lower(p.firstName) like concat('%', lower(:patientName), '%')
                    or lower(p.lastName) like concat('%', lower(:patientName), '%'))
               and (:status is null or s.status = :status)
+              and coalesce(s.isDeleted, false) = false
+              and coalesce(r.isDeleted, false) = false
+              and coalesce(p.isDeleted, false) = false
             order by s.treatmentDate desc
             """)
     List<TreatmentSession> search(
@@ -94,9 +119,15 @@ public interface TreatmentSessionRepository extends JpaRepository<TreatmentSessi
     /**
      * Sessions whose reserved time is already over and which are still
      * marked SCHEDULED — the candidates the automatic no-show sweep
-     * flips to NO_SHOW.
+     * flips to NO_SHOW. Soft-deleted sessions are never swept.
      */
+    @Query("""
+            select s from TreatmentSession s
+            where s.status = :status
+              and s.treatmentDate < :time
+              and coalesce(s.isDeleted, false) = false
+            """)
     List<TreatmentSession> findByStatusAndTreatmentDateBefore(
-            TreatmentSessionStatus status,
-            LocalDateTime time);
+            @Param("status") TreatmentSessionStatus status,
+            @Param("time") LocalDateTime time);
 }

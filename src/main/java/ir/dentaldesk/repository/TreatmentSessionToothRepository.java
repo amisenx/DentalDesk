@@ -45,6 +45,9 @@ public interface TreatmentSessionToothRepository extends JpaRepository<Treatment
             where patient.id = :patientId
               and tooth.quadrant = :quadrant
               and tooth.toothNumber = :toothNumber
+              and coalesce(session.isDeleted, false) = false
+              and coalesce(record.isDeleted, false) = false
+              and coalesce(patient.isDeleted, false) = false
             order by session.treatmentDate desc, session.id desc
             """)
     List<TreatmentSessionTooth> findToothHistory(
