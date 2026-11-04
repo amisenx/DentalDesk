@@ -133,6 +133,47 @@ class PatientRepositoryTest {
                 java.math.BigDecimal.valueOf(-1))).hasSize(2);
     }
 
+    // ------------------------------------------------------ keyword search
+
+    @Test
+    void searchMatchesNameMobileNationalCodeAndRecordNumber() {
+
+        Patient patient = persistPatient("09120000010");
+        patient.setNationalCode("1234567890");
+        patientRepository.save(patient);
+
+        assertThat(search("رضایی")).extracting(Patient::getId).contains(patient.getId());
+        assertThat(search("علی رضایی")).extracting(Patient::getId).contains(patient.getId());
+        assertThat(search("09120000010")).extracting(Patient::getId).contains(patient.getId());
+        // Persian digits are normalized before matching stored numbers.
+        assertThat(search("۰۹۱۲-۰۰۰۰-۰۱۰".replace("-", "")))
+                .extracting(Patient::getId).contains(patient.getId());
+        assertThat(search("1234567890")).extracting(Patient::getId).contains(patient.getId());
+        assertThat(search("REC-09120000010")).extracting(Patient::getId).contains(patient.getId());
+        assertThat(search("rec-09120000010")).extracting(Patient::getId).contains(patient.getId());
+        assertThat(search("no-such-thing")).isEmpty();
+    }
+
+    @Test
+    void searchNeverReturnsSoftDeletedPatients() {
+
+        Patient patient = persistPatient("09120000011");
+
+        assertThat(search("رضایی")).isNotEmpty();
+
+        patient.setIsDeleted(true);
+        patientRepository.save(patient);
+
+        assertThat(search("رضایی")).isEmpty();
+        assertThat(search("09120000011")).isEmpty();
+    }
+
+    private java.util.List<Patient> search(String keyword) {
+        return patientRepository.findAll(
+                ir.dentaldesk.util.PatientSpecification.isNotDeleted()
+                        .and(ir.dentaldesk.util.PatientSpecification.search(keyword)));
+    }
+
     private static Path createTestRoot() {
         try {
             return Files.createTempDirectory("dentaldesk-jpa");
