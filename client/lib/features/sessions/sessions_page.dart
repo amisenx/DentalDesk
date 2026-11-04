@@ -654,7 +654,8 @@ class _PatientPickerDialogState extends State<_PatientPickerDialog> {
               .where((p) =>
                   (p.fullName ?? '').contains(q) ||
                   (p.dentalRecord?.recordNumber ?? '').contains(q) ||
-                  (p.mobileNumber ?? '').contains(q))
+                  (p.mobileNumber ?? '').contains(q) ||
+                  (p.nationalCode ?? '').contains(q))
               .toList();
       _loading = false;
       _error = null;

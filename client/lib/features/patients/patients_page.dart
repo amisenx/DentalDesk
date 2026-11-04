@@ -11,8 +11,9 @@ import '../../core/widgets/dd_widgets.dart';
 import 'patient_detail_page.dart';
 import 'patient_form_page.dart';
 
-/// Patient directory with live (debounced) server-side search, a
-/// search-type selector, and an «only debtors» filter.
+/// Patient directory with live (debounced) server-side search — one
+/// box that matches name, mobile, national code and record number at
+/// once — plus an «only debtors» filter.
 class PatientsPage extends StatefulWidget {
   const PatientsPage({super.key});
 
@@ -24,8 +25,6 @@ class _PatientsPageState extends State<PatientsPage> {
   final TextEditingController _search = TextEditingController();
   Timer? _debounce;
 
-  /// null = search every field; otherwise one of the backend field keys.
-  String? _field;
   String _keyword = '';
   bool _debtorsOnly = false;
   int _page = 0;
@@ -40,7 +39,6 @@ class _PatientsPageState extends State<PatientsPage> {
               context.baseUrl,
               page: _page,
               keyword: _keyword.isEmpty ? null : _keyword,
-              field: _keyword.isEmpty ? null : _field,
             );
     });
   }
@@ -83,7 +81,6 @@ class _PatientsPageState extends State<PatientsPage> {
             context.baseUrl,
             page: 0,
             keyword: _keyword,
-            field: _field,
           );
         }
       });
@@ -106,7 +103,6 @@ class _PatientsPageState extends State<PatientsPage> {
           context.baseUrl,
           page: 0,
           keyword: _keyword.isEmpty ? null : _keyword,
-          field: _keyword.isEmpty ? null : _field,
         );
       }
     });
@@ -152,7 +148,8 @@ class _PatientsPageState extends State<PatientsPage> {
               ),
             ),
           ),
-          // Search row: live field + type selector + debtors filter.
+          // Search row: one live box searching every field at once,
+          // plus the debtors filter.
           Row(
             children: [
               Expanded(
@@ -169,45 +166,6 @@ class _PatientsPageState extends State<PatientsPage> {
                             icon: const Icon(Icons.close_rounded, size: 17),
                             onPressed: _clearSearch,
                           ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 12),
-              SizedBox(
-                width: 190,
-                child: DropdownButtonFormField<String?>(
-                  initialValue: _field,
-                  items: const [
-                    DropdownMenuItem(
-                      value: null,
-                      child: Text(S.searchAllFields),
-                    ),
-                    DropdownMenuItem(
-                      value: 'name',
-                      child: Text(S.searchByName),
-                    ),
-                    DropdownMenuItem(
-                      value: 'mobile',
-                      child: Text(S.searchByMobile),
-                    ),
-                    DropdownMenuItem(
-                      value: 'nationalCode',
-                      child: Text(S.searchByNationalCode),
-                    ),
-                    DropdownMenuItem(
-                      value: 'recordNumber',
-                      child: Text(S.searchByRecordNumber),
-                    ),
-                  ],
-                  onChanged: (v) {
-                    setState(() => _field = v);
-                    if (_keyword.isNotEmpty) {
-                      _onSearchChanged(_search.text);
-                    }
-                  },
-                  decoration: InputDecoration(
-                    prefixIcon: const Icon(Icons.manage_search_rounded,
-                        size: 19, color: DDColors.textMuted),
                   ),
                 ),
               ),
