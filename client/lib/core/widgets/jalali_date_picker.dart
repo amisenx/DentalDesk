@@ -149,10 +149,11 @@ class _JalaliDatePickerDialogState extends State<_JalaliDatePickerDialog> {
 
     return Dialog(
       child: Directionality(
-        // Pin the header to LTR so the arrows always render as
-        // «< month year >» (left chevron = previous, right chevron =
-        // next) no matter what direction the dialog is opened from.
-        textDirection: TextDirection.ltr,
+        // The calendar itself is RTL, like every Persian calendar:
+        // Saturday is the first column and sits on the RIGHT, the
+        // weekday headings and the day grid flow right-to-left, and
+        // all numbers are Persian digits.
+        textDirection: TextDirection.rtl,
         child: Container(
           width: 400,
           padding: const EdgeInsets.all(20),
@@ -160,12 +161,15 @@ class _JalaliDatePickerDialogState extends State<_JalaliDatePickerDialog> {
             mainAxisSize: MainAxisSize.min,
             children: [
               // Month / year header with navigation arrows reading
-              // «< month year >»: the LEFT-pointing chevron on the
-              // left goes to the PREVIOUS month, the RIGHT-pointing
-              // chevron on the right goes to the NEXT month — each
-              // arrow points in the direction it navigates. Plus
-              // direct month/year dropdowns.
-              Row(
+              // «< year month >»: the header row is pinned LTR so the
+              // LEFT-pointing chevron always sits on the left (PREVIOUS
+              // month) and the RIGHT-pointing chevron on the right
+              // (NEXT month) — each arrow points where it navigates.
+              // Inside, the title keeps Persian reading order (month
+              // first, i.e. to the right of the year).
+              Directionality(
+                textDirection: TextDirection.ltr,
+                child: Row(
                 children: [
                   _ArrowButton(
                     icon: Icons.chevron_left_rounded,
@@ -173,7 +177,9 @@ class _JalaliDatePickerDialogState extends State<_JalaliDatePickerDialog> {
                     onPressed: () => _shiftMonth(-1),
                   ),
                   Expanded(
-                    child: Row(
+                    child: Directionality(
+                      textDirection: TextDirection.rtl,
+                      child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         Flexible(
@@ -223,6 +229,7 @@ class _JalaliDatePickerDialogState extends State<_JalaliDatePickerDialog> {
                         ),
                       ],
                     ),
+                    ),
                   ),
                   _ArrowButton(
                     icon: Icons.chevron_right_rounded,
@@ -230,6 +237,7 @@ class _JalaliDatePickerDialogState extends State<_JalaliDatePickerDialog> {
                     onPressed: () => _shiftMonth(1),
                   ),
                 ],
+              ),
               ),
             const SizedBox(height: 14),
             // Weekday headings (Saturday first).

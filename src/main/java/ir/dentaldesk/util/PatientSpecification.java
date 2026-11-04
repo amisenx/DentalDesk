@@ -36,7 +36,6 @@ public class PatientSpecification {
             String normalized = PersianDigits.toEnglish(raw);
 
             String value = "%" + normalized.toLowerCase() + "%";
-            String digitsValue = "%" + normalized + "%";
 
             return cb.or(
 
@@ -65,19 +64,25 @@ public class PatientSpecification {
                             value
                     ),
 
+                    // Numbers and record numbers are matched
+                    // case-insensitively (record numbers carry a
+                    // "REC-" prefix) after Persian-digit normalization.
                     cb.like(
-                            root.get("mobileNumber"),
-                            digitsValue
+                            cb.lower(root.get("mobileNumber")),
+                            value
                     ),
 
                     cb.like(
-                            root.get("nationalCode"),
-                            digitsValue
+                            cb.lower(root.get("nationalCode")),
+                            value
                     ),
 
                     cb.like(
-                            root.join("dentalRecord", JoinType.LEFT).get("recordNumber"),
-                            digitsValue
+                            cb.lower(
+                                    root.join("dentalRecord", JoinType.LEFT)
+                                            .get("recordNumber")
+                            ),
+                            value
                     )
 
             );
@@ -100,20 +105,22 @@ public class PatientSpecification {
             String normalized = PersianDigits.toEnglish(raw);
 
             String value = "%" + normalized.toLowerCase() + "%";
-            String digitsValue = "%" + normalized + "%";
 
             if ("mobile".equals(field)) {
-                return cb.like(root.get("mobileNumber"), digitsValue);
+                return cb.like(cb.lower(root.get("mobileNumber")), value);
             }
 
             if ("nationalCode".equals(field)) {
-                return cb.like(root.get("nationalCode"), digitsValue);
+                return cb.like(cb.lower(root.get("nationalCode")), value);
             }
 
             if ("recordNumber".equals(field)) {
                 return cb.like(
-                        root.join("dentalRecord", JoinType.LEFT).get("recordNumber"),
-                        digitsValue
+                        cb.lower(
+                                root.join("dentalRecord", JoinType.LEFT)
+                                        .get("recordNumber")
+                        ),
+                        value
                 );
             }
 

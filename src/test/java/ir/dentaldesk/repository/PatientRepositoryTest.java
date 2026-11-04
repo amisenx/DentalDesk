@@ -151,6 +151,10 @@ class PatientRepositoryTest {
         assertThat(search("1234567890")).extracting(Patient::getId).contains(patient.getId());
         assertThat(search("REC-09120000010")).extracting(Patient::getId).contains(patient.getId());
         assertThat(search("rec-09120000010")).extracting(Patient::getId).contains(patient.getId());
+        // Record number typed with Persian digits.
+        assertThat(search("REC-۰۹۱۲۰۰۰۰۰۱۰")).extracting(Patient::getId).contains(patient.getId());
+        // Bare numeric part of the record number.
+        assertThat(search("09120000010")).extracting(Patient::getId).contains(patient.getId());
         assertThat(search("no-such-thing")).isEmpty();
     }
 

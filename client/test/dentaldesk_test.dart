@@ -304,10 +304,26 @@ void main() {
     // Mehr 1404 is shown initially.
     expect(find.text(jalaliMonths[6]), findsOneWidget);
 
-    // Visual order is pinned: «<» sits on the LEFT of «>» («< month year >»).
+    // Visual order is pinned: «<» sits on the LEFT of «>» («< year month >»).
     final leftRect = tester.getRect(find.byIcon(Icons.chevron_left_rounded));
     final rightRect = tester.getRect(find.byIcon(Icons.chevron_right_rounded));
     expect(leftRect.center.dx < rightRect.center.dx, isTrue);
+
+    // Persian calendar structure: the week starts on Saturday and, like
+    // every Jalali calendar, Saturday is the RIGHTMOST column (جمعه last).
+    final satRect = tester.getRect(find.text('ش'));
+    final friRect = tester.getRect(find.text('ج'));
+    expect(satRect.center.dx > friRect.center.dx, isTrue);
+
+    // Day numbers are rendered in Persian digits (۱۵), never Latin (15).
+    expect(find.text(faDigit(15)), findsOneWidget);
+    expect(find.text('15'), findsNothing);
+
+    // The header title keeps Persian reading order: the year sits LEFT
+    // of the month, so the header reads «< year month >».
+    final monthRect = tester.getRect(find.byType(DropdownButton<int>).first);
+    final yearRect = tester.getRect(find.byType(DropdownButton<int>).last);
+    expect(yearRect.center.dx < monthRect.center.dx, isTrue);
 
     // The RIGHT chevron (>) on the right goes forward: Mehr → Aban.
     await tester.tap(find.byIcon(Icons.chevron_right_rounded));

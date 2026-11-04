@@ -99,19 +99,19 @@ class _SessionFormDialogState extends State<_SessionFormDialog> {
     final treatmentDate = DateTime(gregorian.year, gregorian.month,
         gregorian.day, _time.hour, _time.minute);
 
-    // ---- Part 1 (reservation): a new session can only be booked for
-    // today or the future — never a past date. (Part 2 edits an existing
-    // visit, so its date may legitimately be in the past.)
-    if (!_isVisit) {
-      final now = DateTime.now();
-      final today = DateTime(now.year, now.month, now.day);
-      if (DateTime(gregorian.year, gregorian.month, gregorian.day)
-          .isBefore(today)) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text(S.sessionDatePast)),
-        );
-        return;
-      }
+    // ---- Reservation rule, enforced identically from the Sessions page
+    // and the Patient section: a new session — and any session still
+    // SCHEDULED — must have a date AND time strictly in the future.
+    // Past dates, past times today and the current moment are rejected.
+    // Editing a recorded visit (any other status) may keep the actual,
+    // possibly past, visit time.
+    final reservationMustBeFuture =
+        !_isVisit || _status == TreatmentSessionStatus.scheduled;
+    if (reservationMustBeFuture && !treatmentDate.isAfter(DateTime.now())) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text(S.sessionDatePast)),
+      );
+      return;
     }
 
     // ---- Part 2 (visit): the cost is validated and sent.

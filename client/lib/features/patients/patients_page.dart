@@ -424,11 +424,14 @@ class _DebtorsView extends StatelessWidget {
 
   List<DebtorEntry> _filtered(DebtorList report) {
     if (query.isEmpty) return report.entries;
-    final q = query.toLowerCase();
+    // Same normalization as the server-side search: Persian digits to
+    // English and case-insensitive, so record numbers match however the
+    // user types them (REC-000001 / rec-000001 / REC-۰۰۰۰۰۱).
+    final q = enDigits(query).toLowerCase();
     return report.entries
         .where((e) =>
             (e.patientFullName ?? '').toLowerCase().contains(q) ||
-            (e.recordNumber ?? '').contains(query))
+            (e.recordNumber ?? '').toLowerCase().contains(q))
         .toList();
   }
 }

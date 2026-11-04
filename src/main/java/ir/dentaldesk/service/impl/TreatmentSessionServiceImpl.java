@@ -71,9 +71,11 @@ public class TreatmentSessionServiceImpl implements TreatmentSessionService {
                 .findByPatientId(patient.getId())
                 .orElseThrow(() -> new BusinessException("dental.record.not.found"));
 
-        // A new session is a reservation and can only be booked for
-        // today or the future — never for a past date.
-        if (dto.getTreatmentDate().toLocalDate().isBefore(LocalDate.now())) {
+        // A new session is a reservation: its date AND time must be
+        // strictly in the future — a past date, a past time today, or
+        // the current moment are all rejected.
+        if (dto.getTreatmentDate() == null
+                || !dto.getTreatmentDate().isAfter(LocalDateTime.now())) {
             throw new BusinessException("treatment.session.date.past");
         }
 
@@ -103,6 +105,16 @@ public class TreatmentSessionServiceImpl implements TreatmentSessionService {
         TreatmentSession session = findSession(sessionId);
 
         treatmentSessionMapper.updateEntity(dto, session);
+
+        // Consistent with creation: while the session is still a
+        // SCHEDULED reservation, its date+time must stay in the future.
+        // Once it is a recorded visit (any other status), the actual
+        // visit time — possibly in the past — may be entered freely.
+        if (session.getStatus() == TreatmentSessionStatus.SCHEDULED
+                && session.getTreatmentDate() != null
+                && !session.getTreatmentDate().isAfter(LocalDateTime.now())) {
+            throw new BusinessException("treatment.session.date.past");
+        }
 
         TreatmentSession savedSession =
                 treatmentSessionRepository.save(session);

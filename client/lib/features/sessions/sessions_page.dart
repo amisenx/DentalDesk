@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../core/api/models.dart';
@@ -623,9 +625,12 @@ class _PatientPickerDialogState extends State<_PatientPickerDialog> {
 
   @override
   void dispose() {
+    _debounce?.cancel();
     _searchController.dispose();
     super.dispose();
   }
+
+  Timer? _debounce;
 
   Future<void> _load() async {
     setState(() => _loading = true);
@@ -636,30 +641,49 @@ class _PatientPickerDialogState extends State<_PatientPickerDialog> {
         size: 500,
       );
       _all = page.content;
-      _filter();
+      _filtered = _all;
     } catch (e) {
       setState(() {
         _error = e.toString();
         _loading = false;
       });
     }
+    if (mounted) setState(() => _loading = false);
   }
 
-  void _filter() {
+  /// Debounced, server-side search — exactly the same endpoint and
+  /// normalization (Persian digits, case-insensitive, record number
+  /// included) as the Patients page, so results are consistent.
+  void _onSearchChanged(String _) {
+    _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 350), _search);
+  }
+
+  Future<void> _search() async {
     final q = _searchController.text.trim();
     setState(() {
-      _filtered = q.isEmpty
-          ? _all
-          : _all
-              .where((p) =>
-                  (p.fullName ?? '').contains(q) ||
-                  (p.dentalRecord?.recordNumber ?? '').contains(q) ||
-                  (p.mobileNumber ?? '').contains(q) ||
-                  (p.nationalCode ?? '').contains(q))
-              .toList();
-      _loading = false;
+      _loading = true;
       _error = null;
     });
+    try {
+      final page = await context.api.listPatients(
+        context.baseUrl,
+        keyword: q.isEmpty ? null : q,
+        page: 0,
+        size: q.isEmpty ? 500 : 50,
+      );
+      if (!mounted) return;
+      setState(() {
+        _filtered = page.content;
+        _loading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = e.toString();
+        _loading = false;
+      });
+    }
   }
 
   @override
@@ -675,7 +699,7 @@ class _PatientPickerDialogState extends State<_PatientPickerDialog> {
           children: [
             TextField(
               controller: _searchController,
-              onChanged: (_) => _filter(),
+              onChanged: _onSearchChanged,
               decoration: InputDecoration(
                 hintText: S.searchPatientHint,
                 prefixIcon: const Icon(Icons.search_rounded,

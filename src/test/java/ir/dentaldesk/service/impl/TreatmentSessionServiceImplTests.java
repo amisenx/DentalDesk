@@ -306,7 +306,7 @@ class TreatmentSessionServiceImplTests extends AbstractIntegrationTest {
         TreatmentSessionResponseDto session = treatmentSessionService.createSession(
                 TreatmentSessionCreateDto.builder()
                         .patientId(patient.getId())
-                        .treatmentDate(LocalDateTime.of(java.time.LocalDate.now(), LocalTime.NOON))
+                        .treatmentDate(LocalDateTime.now().plusDays(1).with(LocalTime.NOON))
                         .sessionCost(BigDecimal.valueOf(300_000))
                         .build());
 
@@ -560,43 +560,25 @@ class TreatmentSessionServiceImplTests extends AbstractIntegrationTest {
             TreatmentSessionStatus status
     ) {
 
-        // Past-dated fixtures simulate history: the reservation rule
-        // (today/future only) applies to API creation, so these rows
-        // are persisted straight through the repository.
-        if (when.toLocalDate().isBefore(LocalDate.now())) {
-            var record = dentalRecordRepository.findByPatientId(patientId).orElseThrow();
-            var entity = TreatmentSession.builder()
-                    .dentalRecord(record)
-                    .treatmentDate(when)
-                    .sessionCost(BigDecimal.valueOf(cost))
-                    .paidAmount(BigDecimal.ZERO)
-                    .status(status)
-                    .build();
-            var saved = treatmentSessionRepository.save(entity);
-            return TreatmentSessionResponseDto.builder()
-                    .id(saved.getId())
-                    .sessionNumber(saved.getSessionNumber())
-                    .treatmentDate(when)
-                    .status(status)
-                    .build();
-        }
-
-        TreatmentSessionResponseDto session = treatmentSessionService.createSession(
-                TestData.validSession(patientId)
-                        .treatmentDate(when)
-                        .sessionCost(BigDecimal.valueOf(cost))
-                        .paidAmount(BigDecimal.ZERO)
-                        .build());
-
-        if (status != TreatmentSessionStatus.SCHEDULED) {
-            session = treatmentSessionService.updateSession(
-                    session.getId(),
-                    TreatmentSessionUpdateDto.builder()
-                            .status(status)
-                            .build());
-        }
-
-        return session;
+        // Fixture builder, not a rule test: rows are persisted straight
+        // through the repository so any date/status combination can be
+        // arranged (the strict future-only reservation rule is covered by
+        // its own dedicated tests and applies only to API creation).
+        var record = dentalRecordRepository.findByPatientId(patientId).orElseThrow();
+        var entity = TreatmentSession.builder()
+                .dentalRecord(record)
+                .treatmentDate(when)
+                .sessionCost(BigDecimal.valueOf(cost))
+                .paidAmount(BigDecimal.ZERO)
+                .status(status)
+                .build();
+        var saved = treatmentSessionRepository.save(entity);
+        return TreatmentSessionResponseDto.builder()
+                .id(saved.getId())
+                .sessionNumber(saved.getSessionNumber())
+                .treatmentDate(when)
+                .status(status)
+                .build();
     }
 
     @Test
@@ -818,24 +800,69 @@ class TreatmentSessionServiceImplTests extends AbstractIntegrationTest {
     // ------------------------------------------- reservation date rules
 
     @Test
-    void createRejectsPastDatesButAllowsTodayAndFuture() {
+    void createRejectsPastCurrentAndPastTimeTodayButAllowsFuture() {
 
         PatientResponseDto patient = registerPatient();
         var dto = TestData.validSession(patient.getId());
 
+        // Past date.
         assertThatThrownBy(() -> treatmentSessionService.createSession(
                 dto.treatmentDate(LocalDateTime.now().minusDays(1)).build()))
                 .isInstanceOf(BusinessException.class)
                 .extracting(e -> ((BusinessException) e).getErrorKey())
                 .isEqualTo("treatment.session.date.past");
 
-        var today = treatmentSessionService.createSession(
-                dto.treatmentDate(LocalDateTime.now()).build());
-        assertThat(today.getId()).isNotNull();
+        // The current moment is not "later than now" either.
+        assertThatThrownBy(() -> treatmentSessionService.createSession(
+                dto.treatmentDate(LocalDateTime.now()).build()))
+                .isInstanceOf(BusinessException.class)
+                .extracting(e -> ((BusinessException) e).getErrorKey())
+                .isEqualTo("treatment.session.date.past");
 
+        // Today, but a time that has already passed.
+        assertThatThrownBy(() -> treatmentSessionService.createSession(
+                dto.treatmentDate(LocalDateTime.now().minusMinutes(5)).build()))
+                .isInstanceOf(BusinessException.class)
+                .extracting(e -> ((BusinessException) e).getErrorKey())
+                .isEqualTo("treatment.session.date.past");
+
+        // A later time today is fine.
+        var laterToday = treatmentSessionService.createSession(
+                dto.treatmentDate(LocalDateTime.now().plusHours(3)).build());
+        assertThat(laterToday.getId()).isNotNull();
+
+        // Any future date is fine.
         var future = treatmentSessionService.createSession(
                 dto.treatmentDate(LocalDateTime.now().plusDays(7)).build());
         assertThat(future.getId()).isNotNull();
+    }
+
+    @Test
+    void updateKeepsReservationRuleForScheduledSessionsButAllowsPastVisitTimes() {
+
+        PatientResponseDto patient = registerPatient();
+        TreatmentSessionResponseDto session =
+                createSession(patient.getId(), 1_000_000, 0);
+
+        // A SCHEDULED reservation cannot be moved into the past.
+        assertThatThrownBy(() -> treatmentSessionService.updateSession(
+                session.getId(),
+                TreatmentSessionUpdateDto.builder()
+                        .treatmentDate(LocalDateTime.now().minusHours(2))
+                        .build()))
+                .isInstanceOf(BusinessException.class)
+                .extracting(e -> ((BusinessException) e).getErrorKey())
+                .isEqualTo("treatment.session.date.past");
+
+        // Recording the visit (status != SCHEDULED) may carry the actual
+        // visit time, even if it is already past.
+        TreatmentSessionResponseDto done = treatmentSessionService.updateSession(
+                session.getId(),
+                TreatmentSessionUpdateDto.builder()
+                        .status(TreatmentSessionStatus.COMPLETED)
+                        .treatmentDate(LocalDateTime.now().minusHours(2))
+                        .build());
+        assertThat(done.getStatus()).isEqualTo(TreatmentSessionStatus.COMPLETED);
     }
 
     // --------------------------------------------------------- soft delete

@@ -75,7 +75,9 @@ public final class TestData {
 
         return TreatmentSessionCreateDto.builder()
                 .patientId(patientId)
-                .treatmentDate(LocalDateTime.of(LocalDate.now(), LocalTime.NOON))
+                // Always strictly in the future: the API rejects past or
+                // current date/times for new reservations.
+                .treatmentDate(LocalDateTime.now().plusDays(1).with(LocalTime.NOON))
                 .sessionCost(java.math.BigDecimal.valueOf(1_000_000))
                 .paidAmount(java.math.BigDecimal.ZERO);
     }
