@@ -275,7 +275,7 @@ void main() {
   });
 
   testWidgets(
-      'Jalali picker arrows follow the RTL convention (left chevron = next month, right chevron = previous)',
+      'Jalali picker arrows render «< month year >» (left chevron = previous, right chevron = next)',
       (tester) async {
     JalaliDate? picked;
     await tester.pumpWidget(
@@ -304,14 +304,19 @@ void main() {
     // Mehr 1404 is shown initially.
     expect(find.text(jalaliMonths[6]), findsOneWidget);
 
-    // The LEFT chevron points forward in time (RTL): Mehr → Aban.
-    await tester.tap(find.byIcon(Icons.chevron_left_rounded));
+    // Visual order is pinned: «<» sits on the LEFT of «>» («< month year >»).
+    final leftRect = tester.getRect(find.byIcon(Icons.chevron_left_rounded));
+    final rightRect = tester.getRect(find.byIcon(Icons.chevron_right_rounded));
+    expect(leftRect.center.dx < rightRect.center.dx, isTrue);
+
+    // The RIGHT chevron (>) on the right goes forward: Mehr → Aban.
+    await tester.tap(find.byIcon(Icons.chevron_right_rounded));
     await tester.pumpAndSettle();
     expect(find.text(jalaliMonths[7]), findsOneWidget);
     expect(find.text(jalaliMonths[6]), findsNothing);
 
-    // The RIGHT chevron points back in time: Aban → Mehr.
-    await tester.tap(find.byIcon(Icons.chevron_right_rounded));
+    // The LEFT chevron (<) on the left goes back: Aban → Mehr.
+    await tester.tap(find.byIcon(Icons.chevron_left_rounded));
     await tester.pumpAndSettle();
     expect(find.text(jalaliMonths[6]), findsOneWidget);
     expect(find.text(jalaliMonths[7]), findsNothing);
@@ -391,9 +396,9 @@ void main() {
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
 
-    // Already at the firstDate month: the previous-month arrow is
-    // disabled, tapping it changes nothing.
-    await tester.tap(find.byIcon(Icons.chevron_right_rounded));
+    // Already at the firstDate month: the previous-month arrow (the
+    // left «<») is disabled, tapping it changes nothing.
+    await tester.tap(find.byIcon(Icons.chevron_left_rounded));
     await tester.pumpAndSettle();
     expect(find.text(jalaliMonths[6]), findsOneWidget);
     expect(find.text(jalaliMonths[7]), findsNothing);

@@ -65,9 +65,8 @@ class _JalaliDatePickerDialogState extends State<_JalaliDatePickerDialog> {
   int get _minYear => widget.firstDate?.year ?? jalaliNow().year - 100;
   int get _maxYear => widget.lastDate?.year ?? jalaliNow().year + 5;
 
-  /// RTL reading order: the previous month sits on the RIGHT and the
-  /// next month on the LEFT — the right arrow points right (back in
-  /// time) and the left arrow points left (forward in time).
+  /// The header reads «< month year >»: the LEFT chevron is the
+  /// previous month, the RIGHT chevron is the next month.
   bool get _canGoPrevious {
     final first = widget.firstDate;
     if (first == null) return _year > _minYear || _month > 1;
@@ -150,24 +149,26 @@ class _JalaliDatePickerDialogState extends State<_JalaliDatePickerDialog> {
 
     return Dialog(
       child: Directionality(
-        // Pin the header to RTL so the arrow convention (previous on the
-        // right, next on the left) holds no matter where the dialog is
-        // opened from.
-        textDirection: TextDirection.rtl,
+        // Pin the header to LTR so the arrows always render as
+        // «< month year >» (left chevron = previous, right chevron =
+        // next) no matter what direction the dialog is opened from.
+        textDirection: TextDirection.ltr,
         child: Container(
           width: 400,
           padding: const EdgeInsets.all(20),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              // Month / year header with navigation arrows (RTL: the
-              // right-pointing arrow on the right goes to the PREVIOUS
-              // month, the left-pointing arrow on the left goes to the
-              // NEXT month) plus direct month/year dropdowns.
+              // Month / year header with navigation arrows reading
+              // «< month year >»: the LEFT-pointing chevron on the
+              // left goes to the PREVIOUS month, the RIGHT-pointing
+              // chevron on the right goes to the NEXT month — each
+              // arrow points in the direction it navigates. Plus
+              // direct month/year dropdowns.
               Row(
                 children: [
                   _ArrowButton(
-                    icon: Icons.chevron_right_rounded,
+                    icon: Icons.chevron_left_rounded,
                     enabled: _canGoPrevious,
                     onPressed: () => _shiftMonth(-1),
                   ),
@@ -224,7 +225,7 @@ class _JalaliDatePickerDialogState extends State<_JalaliDatePickerDialog> {
                     ),
                   ),
                   _ArrowButton(
-                    icon: Icons.chevron_left_rounded,
+                    icon: Icons.chevron_right_rounded,
                     enabled: _canGoNext,
                     onPressed: () => _shiftMonth(1),
                   ),
