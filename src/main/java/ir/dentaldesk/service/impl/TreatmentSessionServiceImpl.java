@@ -37,6 +37,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 
 @Service
@@ -559,14 +560,22 @@ public class TreatmentSessionServiceImpl implements TreatmentSessionService {
      */
     private void recalculateRecordTotals(DentalRecord dentalRecord) {
 
+        if (dentalRecord == null || dentalRecord.getId() == null) {
+            return;
+        }
+
         List<TreatmentSession> sessions = treatmentSessionRepository
                 .findByDentalRecordIdAndIsDeletedFalseOrderBySessionNumberAsc(dentalRecord.getId());
 
+        // Defensive: a null entry must never break the aggregates
+        // (NPE in sessionCost/paidAmount), whatever the data path.
         BigDecimal totalCost = sessions.stream()
+                .filter(Objects::nonNull)
                 .map(this::sessionCost)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
         BigDecimal totalPaid = sessions.stream()
+                .filter(Objects::nonNull)
                 .map(this::paidAmount)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
@@ -580,15 +589,17 @@ public class TreatmentSessionServiceImpl implements TreatmentSessionService {
     }
 
     private BigDecimal sessionCost(TreatmentSession session) {
-        return session.getSessionCost() != null
-                ? session.getSessionCost()
-                : BigDecimal.ZERO;
+        if (session == null || session.getSessionCost() == null) {
+            return BigDecimal.ZERO;
+        }
+        return session.getSessionCost();
     }
 
     private BigDecimal paidAmount(TreatmentSession session) {
-        return session.getPaidAmount() != null
-                ? session.getPaidAmount()
-                : BigDecimal.ZERO;
+        if (session == null || session.getPaidAmount() == null) {
+            return BigDecimal.ZERO;
+        }
+        return session.getPaidAmount();
     }
 
     private TreatmentSession findSession(Long sessionId) {
