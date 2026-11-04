@@ -4,6 +4,7 @@ import 'core/l10n/strings.dart';
 import 'core/theme/dd_colors.dart';
 import 'core/utils/fa.dart';
 import 'features/dashboard/dashboard_page.dart';
+import 'features/finance/finance_page.dart';
 import 'features/patients/patients_page.dart';
 import 'features/reports/reports_page.dart';
 import 'features/sessions/sessions_page.dart';
@@ -26,6 +27,7 @@ class _ShellState extends State<Shell> {
     DashboardPage(),
     PatientsPage(),
     SessionsPage(),
+    FinancePage(),
     ReportsPage(),
     SettingsPage(),
   ];
@@ -34,6 +36,7 @@ class _ShellState extends State<Shell> {
     (Icons.space_dashboard_rounded, S.navDashboard),
     (Icons.person_rounded, S.navPatients),
     (Icons.event_note_rounded, S.navSessions),
+    (Icons.account_balance_wallet_rounded, S.navFinance),
     (Icons.picture_as_pdf_rounded, S.navReports),
     (Icons.settings_rounded, S.navSettings),
   ];
@@ -130,7 +133,7 @@ class _TopBar extends StatelessWidget {
 }
 
 /// The document sidebar — a quiet white rail with the brand lockup and
-/// the four destinations. The active destination fills with the muted
+/// the destinations. The active destination fills with the muted
 /// apricot band.
 class _SideBar extends StatelessWidget {
   const _SideBar({required this.index, required this.onChanged});

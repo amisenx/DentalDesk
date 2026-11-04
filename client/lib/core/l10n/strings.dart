@@ -58,7 +58,8 @@ abstract final class S {
 
   // Patients
   static const patientsTitle = 'بیماران';
-  static const searchPatients = 'جستجوی نام، موبایل یا کد ملی…';
+  static const searchPatients =
+      'جستجو بر اساس نام، موبایل، کد ملی یا شماره پرونده…';
   static const registerPatient = 'ثبت بیمار';
   static const newPatient = 'بیمار جدید';
   static const noPatients = 'هنوز بیماری ثبت نشده است.';
@@ -258,4 +259,21 @@ abstract final class S {
   static const sortBy = 'مرتب‌سازی';
   static const sortNewestFirst = 'جدیدترین';
   static const sortOldestFirst = 'قدیمی‌ترین';
+
+  // ------------------------------------------------------ finance section
+  static const navFinance = 'مالی';
+  static const financeTitle = 'مدیریت مالی';
+  static const financeSubtitle = 'نمای کلی درآمد، بدهی و وضعیت مالی مطب';
+  static const debtorsTitle = 'بدهکاران';
+  static const noDebtors = 'بدهکاری ثبت نشده است.';
+  static const monthIncomeChart = 'درآمد ۱۲ ماه اخیر';
+
+  // ---------------------------------------------------- session date rule
+  static const sessionDatePast =
+      'جلسه جدید فقط برای امروز یا تاریخ آینده قابل رزرو است.';
+
+  // ------------------------------------------------------ image download
+  static const saveImage = 'ذخیره تصویر';
+  static const imageSavedTo = 'تصویر در مسیر زیر ذخیره شد';
+  static const downloadImage = 'دانلود تصویر';
 }
