@@ -139,6 +139,9 @@ public class TreatmentSessionServiceImpl implements TreatmentSessionService {
         return treatmentSessionRepository
                 .findByDentalRecordPatientIdAndIsDeletedFalseOrderByTreatmentDateDesc(patientId)
                 .stream()
+                // Defensive: skip null rows (e.g. NULL-id rows produced by a
+                // ddl-auto=create schema on SQLite) instead of NPE-ing in toDto.
+                .filter(Objects::nonNull)
                 .map(this::toDto)
                 .toList();
     }
@@ -150,6 +153,7 @@ public class TreatmentSessionServiceImpl implements TreatmentSessionService {
         return treatmentSessionRepository
                 .findByDentalRecordIdAndIsDeletedFalseOrderBySessionNumberAsc(dentalRecordId)
                 .stream()
+                .filter(Objects::nonNull)
                 .map(this::toDto)
                 .toList();
     }
@@ -181,6 +185,7 @@ public class TreatmentSessionServiceImpl implements TreatmentSessionService {
         return treatmentSessionRepository
                 .search(fromTime, toTime, normalizedRecordNumber, name, status)
                 .stream()
+                .filter(Objects::nonNull)
                 .map(this::toDto)
                 .toList();
     }
@@ -198,6 +203,8 @@ public class TreatmentSessionServiceImpl implements TreatmentSessionService {
                         null
                 )
                 .stream()
+                // Skip null rows before sorting (the comparator would NPE on them).
+                .filter(Objects::nonNull)
                 // Chronological order — the daily plan reads top-down.
                 .sorted(Comparator.comparing(
                         TreatmentSession::getTreatmentDate,
@@ -494,6 +501,12 @@ public class TreatmentSessionServiceImpl implements TreatmentSessionService {
      * treated tooth with its images grouped by stage.
      */
     private TreatmentSessionResponseDto toDto(TreatmentSession session) {
+
+        if (session == null) {
+            // Can happen when a row has a NULL id (broken ddl-auto=create
+            // schema on SQLite): Hibernate materializes it as a null entity.
+            return null;
+        }
 
         TreatmentSessionResponseDto dto =
                 treatmentSessionMapper.toResponseDto(session);
