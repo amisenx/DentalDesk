@@ -359,6 +359,25 @@ class _SessionTeethPageState extends State<SessionTeethPage> {
     }
   }
 
+  /// Downloads the original uploaded file of one tooth image through
+  /// the native save dialog — the exact bytes that were uploaded.
+  Future<void> _downloadImage(Attachment image) async {
+    try {
+      final bytes =
+          await context.api.downloadAttachment(context.baseUrl, image.id);
+      if (!mounted) return;
+      final message = await saveBytesWithDialog(
+        bytes,
+        image.fileName ?? image.title ?? 'tooth_image.jpg',
+        dialogTitle: S.saveImage,
+        savedPrefix: S.imageSavedTo,
+      );
+      if (message != null && mounted) _snack(message);
+    } catch (e) {
+      if (mounted) _snack(e is String ? e : e.toString());
+    }
+  }
+
   // ----------------------------------------------------------------- build
 
   @override
@@ -475,6 +494,7 @@ class _SessionTeethPageState extends State<SessionTeethPage> {
                       onUploadImage: (stage) => _uploadImage(tooth, stage),
                       onDeleteImage: _deleteImage,
                       onOpenImage: _openImage,
+                      onDownloadImage: _downloadImage,
                     ),
                   ),
             ],
@@ -661,6 +681,7 @@ class _ToothCard extends StatelessWidget {
     required this.onUploadImage,
     required this.onDeleteImage,
     required this.onOpenImage,
+    required this.onDownloadImage,
   });
 
   final TreatmentSessionTooth tooth;
@@ -670,6 +691,7 @@ class _ToothCard extends StatelessWidget {
   final void Function(ToothImageStage stage) onUploadImage;
   final void Function(Attachment image) onDeleteImage;
   final void Function(Attachment image) onOpenImage;
+  final void Function(Attachment image) onDownloadImage;
 
   @override
   Widget build(BuildContext context) {
@@ -733,6 +755,7 @@ class _ToothCard extends StatelessWidget {
             onUpload: () => onUploadImage(ToothImageStage.before),
             onDeleteImage: onDeleteImage,
             onOpenImage: onOpenImage,
+            onDownloadImage: onDownloadImage,
           ),
           const SizedBox(height: 12),
           _ImageRow(
@@ -741,6 +764,7 @@ class _ToothCard extends StatelessWidget {
             onUpload: () => onUploadImage(ToothImageStage.after),
             onDeleteImage: onDeleteImage,
             onOpenImage: onOpenImage,
+            onDownloadImage: onDownloadImage,
           ),
         ],
       ),
@@ -756,6 +780,7 @@ class _ImageRow extends StatelessWidget {
     required this.onUpload,
     required this.onDeleteImage,
     required this.onOpenImage,
+    required this.onDownloadImage,
   });
 
   final String title;
@@ -763,6 +788,7 @@ class _ImageRow extends StatelessWidget {
   final VoidCallback onUpload;
   final void Function(Attachment image) onDeleteImage;
   final void Function(Attachment image) onOpenImage;
+  final void Function(Attachment image) onDownloadImage;
 
   @override
   Widget build(BuildContext context) {
@@ -807,6 +833,7 @@ class _ImageRow extends StatelessWidget {
                       image: image,
                       onDelete: () => onDeleteImage(image),
                       onOpen: () => onOpenImage(image),
+                      onDownload: () => onDownloadImage(image),
                     ),
                 ],
               ),
@@ -878,11 +905,13 @@ class _ImageThumb extends StatefulWidget {
     required this.image,
     required this.onDelete,
     required this.onOpen,
+    required this.onDownload,
   });
 
   final Attachment image;
   final VoidCallback onDelete;
   final VoidCallback onOpen;
+  final VoidCallback onDownload;
 
   @override
   State<_ImageThumb> createState() => _ImageThumbState();
@@ -948,6 +977,25 @@ class _ImageThumbState extends State<_ImageThumb> {
                             fit: BoxFit.cover,
                             gaplessPlayback: true,
                           ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    top: 4,
+                    right: 4,
+                    child: GestureDetector(
+                      onTap: widget.onDownload,
+                      child: Container(
+                        padding: const EdgeInsets.all(4),
+                        decoration: const BoxDecoration(
+                          color: Colors.white70,
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(
+                          Icons.download_rounded,
+                          size: 13,
+                          color: DDColors.primary,
                         ),
                       ),
                     ),
@@ -1096,6 +1144,33 @@ class _ImageViewerDialog extends StatelessWidget {
                           ),
                         ],
                       ),
+                    ),
+                    IconButton(
+                      tooltip: S.downloadImage,
+                      onPressed: () async {
+                        final messenger = ScaffoldMessenger.of(context);
+                        try {
+                          final message = await saveBytesWithDialog(
+                            bytes,
+                            image.fileName ?? image.title ?? 'tooth_image.jpg',
+                            dialogTitle: S.saveImage,
+                            savedPrefix: S.imageSavedTo,
+                          );
+                          if (message != null && context.mounted) {
+                            messenger.showSnackBar(
+                              SnackBar(content: Text(message)),
+                            );
+                          }
+                        } catch (e) {
+                          if (context.mounted) {
+                            messenger.showSnackBar(
+                              SnackBar(
+                                  content: Text(e is String ? e : e.toString())),
+                            );
+                          }
+                        }
+                      },
+                      icon: const Icon(Icons.download_rounded, size: 19),
                     ),
                     IconButton(
                       tooltip: S.close,

@@ -13,12 +13,14 @@ Future<JalaliDate?> showJalaliDatePicker(
   BuildContext context, {
   JalaliDate? initialDate,
   JalaliDate? firstDate,
+  JalaliDate? lastDate,
 }) {
   return showDialog<JalaliDate>(
     context: context,
     builder: (_) => _JalaliDatePickerDialog(
       initialDate: initialDate ?? jalaliNow(),
       firstDate: firstDate,
+      lastDate: lastDate,
     ),
   );
 }
@@ -27,10 +29,12 @@ class _JalaliDatePickerDialog extends StatefulWidget {
   const _JalaliDatePickerDialog({
     required this.initialDate,
     this.firstDate,
+    this.lastDate,
   });
 
   final JalaliDate initialDate;
   final JalaliDate? firstDate;
+  final JalaliDate? lastDate;
 
   @override
   State<_JalaliDatePickerDialog> createState() => _JalaliDatePickerDialogState();
@@ -54,7 +58,31 @@ class _JalaliDatePickerDialogState extends State<_JalaliDatePickerDialog> {
             : null;
   }
 
+  /// Year range offered by the year dropdown: 100 years back to 5
+  /// years ahead when unconstrained (so any realistic birth date or
+  /// appointment is reachable directly), clamped to [firstDate] /
+  /// [lastDate] when the caller sets them.
+  int get _minYear => widget.firstDate?.year ?? jalaliNow().year - 100;
+  int get _maxYear => widget.lastDate?.year ?? jalaliNow().year + 5;
+
+  /// RTL reading order: the previous month sits on the RIGHT and the
+  /// next month on the LEFT — the right arrow points right (back in
+  /// time) and the left arrow points left (forward in time).
+  bool get _canGoPrevious {
+    final first = widget.firstDate;
+    if (first == null) return _year > _minYear || _month > 1;
+    return _year > first.year || (_year == first.year && _month > first.month);
+  }
+
+  bool get _canGoNext {
+    final last = widget.lastDate;
+    if (last == null) return _year < _maxYear || _month < 12;
+    return _year < last.year || (_year == last.year && _month < last.month);
+  }
+
   void _shiftMonth(int delta) {
+    if (delta < 0 && !_canGoPrevious) return;
+    if (delta > 0 && !_canGoNext) return;
     setState(() {
       var m = _month + delta;
       var y = _year;
@@ -68,6 +96,33 @@ class _JalaliDatePickerDialogState extends State<_JalaliDatePickerDialog> {
       _month = m;
       _year = y;
       _selectedDay = null;
+    });
+  }
+
+  /// Direct month/year jump via the dropdowns, clamped to the allowed
+  /// range so the view can never land outside [firstDate]/[lastDate].
+  void _jumpTo(int year, int month) {
+    setState(() {
+      var y = year;
+      var m = month;
+      final first = widget.firstDate;
+      if (first != null &&
+          (y < first.year || (y == first.year && m < first.month))) {
+        y = first.year;
+        m = first.month;
+      }
+      final last = widget.lastDate;
+      if (last != null &&
+          (y > last.year || (y == last.year && m > last.month))) {
+        y = last.year;
+        m = last.month;
+      }
+      _year = y;
+      _month = m;
+      if (_selectedDay != null &&
+          _selectedDay! > jalaliMonthLength(_year, _month)) {
+        _selectedDay = null;
+      }
     });
   }
 
@@ -94,41 +149,87 @@ class _JalaliDatePickerDialogState extends State<_JalaliDatePickerDialog> {
         today.year == _year && today.month == _month;
 
     return Dialog(
-      child: Container(
-        width: 400,
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            // Month / year header with navigation arrows (RTL: previous on
-            // the right, next on the left).
-            Row(
-              children: [
-                _ArrowButton(
-                  icon: Icons.chevron_right_rounded,
-                  onPressed: () => _shiftMonth(-1),
-                ),
-                Expanded(
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(
-                        '${jalaliMonths[_month - 1]} ${faDigits('$_year')}',
-                        style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w700,
-                          color: DDColors.text,
-                        ),
-                      ),
-                    ],
+      child: Directionality(
+        // Pin the header to RTL so the arrow convention (previous on the
+        // right, next on the left) holds no matter where the dialog is
+        // opened from.
+        textDirection: TextDirection.rtl,
+        child: Container(
+          width: 400,
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // Month / year header with navigation arrows (RTL: the
+              // right-pointing arrow on the right goes to the PREVIOUS
+              // month, the left-pointing arrow on the left goes to the
+              // NEXT month) plus direct month/year dropdowns.
+              Row(
+                children: [
+                  _ArrowButton(
+                    icon: Icons.chevron_right_rounded,
+                    enabled: _canGoPrevious,
+                    onPressed: () => _shiftMonth(-1),
                   ),
-                ),
-                _ArrowButton(
-                  icon: Icons.chevron_left_rounded,
-                  onPressed: () => _shiftMonth(1),
-                ),
-              ],
-            ),
+                  Expanded(
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Flexible(
+                          child: DropdownButton<int>(
+                            value: _month,
+                            underline: const SizedBox.shrink(),
+                            icon: const Icon(Icons.arrow_drop_down_rounded,
+                                size: 18, color: DDColors.textMuted),
+                            style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w700,
+                              color: DDColors.text,
+                            ),
+                            items: [
+                              for (var m = 1; m <= 12; m++)
+                                DropdownMenuItem(
+                                  value: m,
+                                  child: Text(jalaliMonths[m - 1]),
+                                ),
+                            ],
+                            onChanged: (m) {
+                              if (m != null) _jumpTo(_year, m);
+                            },
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        DropdownButton<int>(
+                          value: _year,
+                          underline: const SizedBox.shrink(),
+                          icon: const Icon(Icons.arrow_drop_down_rounded,
+                              size: 18, color: DDColors.textMuted),
+                          style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                            color: DDColors.text,
+                          ),
+                          items: [
+                            for (var y = _minYear; y <= _maxYear; y++)
+                              DropdownMenuItem(
+                                value: y,
+                                child: Text(faDigits('$y')),
+                              ),
+                          ],
+                          onChanged: (y) {
+                            if (y != null) _jumpTo(y, _month);
+                          },
+                        ),
+                      ],
+                    ),
+                  ),
+                  _ArrowButton(
+                    icon: Icons.chevron_left_rounded,
+                    enabled: _canGoNext,
+                    onPressed: () => _shiftMonth(1),
+                  ),
+                ],
+              ),
             const SizedBox(height: 14),
             // Weekday headings (Saturday first).
             Row(
@@ -231,6 +332,7 @@ class _JalaliDatePickerDialogState extends State<_JalaliDatePickerDialog> {
               ],
             ),
           ],
+          ),
         ),
       ),
     );
@@ -238,22 +340,31 @@ class _JalaliDatePickerDialogState extends State<_JalaliDatePickerDialog> {
 }
 
 class _ArrowButton extends StatelessWidget {
-  const _ArrowButton({required this.icon, required this.onPressed});
+  const _ArrowButton({
+    required this.icon,
+    required this.onPressed,
+    this.enabled = true,
+  });
 
   final IconData icon;
   final VoidCallback onPressed;
+  final bool enabled;
 
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: DDColors.surfaceLavender,
+      color: enabled ? DDColors.surfaceLavender : DDColors.surfaceLavender.withValues(alpha: 0.4),
       borderRadius: BorderRadius.circular(10),
       child: InkWell(
         borderRadius: BorderRadius.circular(10),
-        onTap: onPressed,
+        onTap: enabled ? onPressed : null,
         child: Padding(
           padding: const EdgeInsets.all(6),
-          child: Icon(icon, size: 20, color: DDColors.primary),
+          child: Icon(
+            icon,
+            size: 20,
+            color: enabled ? DDColors.primary : DDColors.textMuted.withValues(alpha: 0.4),
+          ),
         ),
       ),
     );

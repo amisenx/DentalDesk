@@ -274,6 +274,154 @@ void main() {
     expect(picked!.format(), '1404/07/30');
   });
 
+  testWidgets(
+      'Jalali picker arrows follow the RTL convention (left chevron = next month, right chevron = previous)',
+      (tester) async {
+    JalaliDate? picked;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildDDTheme(),
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => Center(
+              child: ElevatedButton(
+                onPressed: () async {
+                  picked = await showJalaliDatePicker(
+                    context,
+                    initialDate: JalaliDate(1404, 7, 15),
+                  );
+                },
+                child: const Text('open'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+
+    // Mehr 1404 is shown initially.
+    expect(find.text(jalaliMonths[6]), findsOneWidget);
+
+    // The LEFT chevron points forward in time (RTL): Mehr → Aban.
+    await tester.tap(find.byIcon(Icons.chevron_left_rounded));
+    await tester.pumpAndSettle();
+    expect(find.text(jalaliMonths[7]), findsOneWidget);
+    expect(find.text(jalaliMonths[6]), findsNothing);
+
+    // The RIGHT chevron points back in time: Aban → Mehr.
+    await tester.tap(find.byIcon(Icons.chevron_right_rounded));
+    await tester.pumpAndSettle();
+    expect(find.text(jalaliMonths[6]), findsOneWidget);
+    expect(find.text(jalaliMonths[7]), findsNothing);
+    expect(picked, isNull);
+  });
+
+  testWidgets('Jalali picker year dropdown jumps directly, 5+ years back',
+      (tester) async {
+    JalaliDate? picked;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildDDTheme(),
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => Center(
+              child: ElevatedButton(
+                onPressed: () async {
+                  picked = await showJalaliDatePicker(
+                    context,
+                    initialDate: JalaliDate(1404, 7, 15),
+                  );
+                },
+                child: const Text('open'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+
+    // Jump the year directly through the year dropdown's handler (the
+    // second dropdown of the header row) — from 1404 to 1399, five
+    // years back. The dropdown menu itself is stock Material.
+    final yearDropdown = tester.widget<DropdownButton<int>>(
+      find.byType(DropdownButton<int>).last,
+    );
+    expect(yearDropdown.value, 1404);
+    yearDropdown.onChanged!(1399);
+    await tester.pumpAndSettle();
+
+    // The header now shows 1399; pick day 10 and confirm.
+    expect(find.text(faDigits('1399')), findsOneWidget);
+    await tester.tap(find.text(faDigit(10)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(S.confirm));
+    await tester.pumpAndSettle();
+    expect(picked, isNotNull);
+    expect(picked!.format(), '1399/07/10');
+  });
+
+  testWidgets('Jalali picker blocks months and days before firstDate',
+      (tester) async {
+    JalaliDate? picked;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildDDTheme(),
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => Center(
+              child: ElevatedButton(
+                onPressed: () async {
+                  picked = await showJalaliDatePicker(
+                    context,
+                    initialDate: JalaliDate(1404, 7, 15),
+                    firstDate: JalaliDate(1404, 7, 10),
+                  );
+                },
+                child: const Text('open'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+
+    // Already at the firstDate month: the previous-month arrow is
+    // disabled, tapping it changes nothing.
+    await tester.tap(find.byIcon(Icons.chevron_right_rounded));
+    await tester.pumpAndSettle();
+    expect(find.text(jalaliMonths[6]), findsOneWidget);
+    expect(find.text(jalaliMonths[7]), findsNothing);
+
+    // Days before the 10th have no tap handler; allowed days do.
+    final before = tester.widget<GestureDetector>(
+      find
+          .ancestor(
+              of: find.text(faDigit(5)), matching: find.byType(GestureDetector))
+          .first,
+    );
+    expect(before.onTap, isNull);
+    final allowed = tester.widget<GestureDetector>(
+      find
+          .ancestor(
+              of: find.text(faDigit(15)), matching: find.byType(GestureDetector))
+          .first,
+    );
+    expect(allowed.onTap, isNotNull);
+
+    // Confirming returns the allowed, pre-selected day (the 15th —
+    // tapping the disabled ۵ changed nothing).
+    await tester.tap(find.text(S.confirm));
+    await tester.pumpAndSettle();
+    expect(picked, isNotNull);
+    expect(picked!.format(), '1404/07/15');
+  });
+
   testWidgets('theme carries the palette and Vazirmatn', (tester) async {
     final theme = buildDDTheme();
     expect(theme.scaffoldBackgroundColor, DDColors.background);

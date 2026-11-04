@@ -56,13 +56,16 @@ Future<String> openBytesWithSystemViewer(
 ///
 /// Reuses the same generated report bytes as the preview flow — the
 /// «ذخیره» counterpart of [openBytesWithSystemViewer]. Returns null when
-/// the user cancels the dialog.
+/// the user cancels the dialog. [dialogTitle] and [savedPrefix] let
+/// callers reuse this for non-report files (e.g. tooth images).
 Future<String?> saveBytesWithDialog(
   List<int> bytes,
-  String fileName,
-) async {
+  String fileName, {
+  String dialogTitle = S.saveReport,
+  String savedPrefix = S.reportSavedTo,
+}) async {
   final path = await FilePicker.platform.saveFile(
-    dialogTitle: S.saveReport,
+    dialogTitle: dialogTitle,
     fileName: fileName,
     bytes: Uint8List.fromList(bytes),
   );
@@ -76,5 +79,5 @@ Future<String?> saveBytesWithDialog(
     await file.writeAsBytes(bytes, flush: true);
   }
 
-  return '${S.reportSavedTo}: $path';
+  return '$savedPrefix: $path';
 }
