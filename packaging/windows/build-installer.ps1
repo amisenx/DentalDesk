@@ -4,7 +4,8 @@
 $ErrorActionPreference = "Stop"
 
 $Packaging = Split-Path -Parent $MyInvocation.MyCommand.Path
-$Root = Split-Path -Parent $Packaging
+# Script lives in packaging/windows, so the repo root is two levels up.
+$Root = Split-Path -Parent (Split-Path -Parent $Packaging)
 $Payload = Join-Path $Packaging "payload"
 $Cache = Join-Path $Root ".runtime\packaging"
 New-Item -ItemType Directory -Force -Path $Cache | Out-Null
