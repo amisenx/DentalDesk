@@ -17,6 +17,21 @@ abstract final class DDColors {
   static const Color surfaceLavender = Color(0xFFF7EFE5); // soft beige tint
   static const Color primarySoft = Color(0xFFF4E0CB); // light apricot wash
 
+  /// Window chrome. One slight step darker than the cream canvas so the
+  /// toolbar separates from the page and stays in the same warm family.
+  static const Color toolbar = Color(0xFFF1E8DA);
+  static const Color toolbarBorder = Color(0xFFE4D5C2);
+
+  /// Navigation rail. Darker than the cream canvas and the toolbar, still
+  /// in the same warm family so the page stays the light surface.
+  static const Color sidebar = Color(0xFFE4D3BE);
+  static const Color sidebarBorder = Color(0xFFD4C2A8);
+
+  /// Quiet lift under white cards. One elevation for the whole app.
+  static const List<BoxShadow> cardShadow = [
+    BoxShadow(color: Color(0x0E3A2A1A), blurRadius: 14, offset: Offset(0, 3)),
+  ];
+
   // Brand — muted apricot family
   static const Color primary = Color(0xFFB8774A); // apricot: banners, actions
   static const Color primaryDark = Color(0xFF8C5732); // deep apricot emphasis

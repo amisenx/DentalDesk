@@ -11,6 +11,7 @@ import 'package:dentaldesk/core/theme/dd_theme.dart';
 import 'package:dentaldesk/core/utils/fa.dart';
 import 'package:dentaldesk/core/utils/jalali.dart';
 import 'package:dentaldesk/core/widgets/dd_line_chart.dart';
+import 'package:dentaldesk/core/widgets/dd_widgets.dart';
 import 'package:dentaldesk/core/widgets/dental_chart.dart';
 import 'package:dentaldesk/core/widgets/jalali_date_picker.dart';
 import 'package:dentaldesk/features/settings/settings_page.dart';
@@ -57,18 +58,26 @@ void main() {
       expect(enDigits(''), '');
     });
 
-    test('faDigit handles any integer (regression: day ۱۰ crashed the picker)',
-        () {
-      expect(faDigit(0), '۰');
-      expect(faDigit(9), '۹');
-      expect(faDigit(10), '۱۰');
-      expect(faDigit(24), '۲۴');
-      expect(faDigit(123), '۱۲۳');
-    });
+    test(
+      'faDigit handles any integer (regression: day ۱۰ crashed the picker)',
+      () {
+        expect(faDigit(0), '۰');
+        expect(faDigit(9), '۹');
+        expect(faDigit(10), '۱۰');
+        expect(faDigit(24), '۲۴');
+        expect(faDigit(123), '۱۲۳');
+      },
+    );
 
     test('money with separators and suffix', () {
       expect(faMoney(1500000), '۱٬۵۰۰٬۰۰۰ تومان');
       expect(faNumber(2500000), '۲٬۵۰۰٬۰۰۰');
+    });
+
+    test('compact axis labels keep small numbers exact', () {
+      expect(faCompact(12), '۱۲');
+      expect(faCompact(1500000), '۱٫۵ م');
+      expect(faCompact(12000), '۱۲ ه');
     });
 
     test('long dates render day numbers above nine', () {
@@ -76,8 +85,7 @@ void main() {
       expect(faDateLong(DateTime(2025, 10, 5)), contains('۱۳ مهر'));
     });
 
-    test('faDateLong shows the formatted year, never the raw object',
-        () {
+    test('faDateLong shows the formatted year, never the raw object', () {
       final text = faDateLong(DateTime(2026, 9, 25));
       expect(text, isNot(contains('JalaliDate')));
       expect(text, isNot(contains('Instance of')));
@@ -123,7 +131,7 @@ void main() {
             'stage': 'BEFORE',
             'toothId': 10,
             'sessionId': 2,
-          }
+          },
         ],
         'afterImages': <Map<String, dynamic>>[],
         'sessionId': 2,
@@ -147,11 +155,7 @@ void main() {
         'sessionNumber': 1,
         'treatmentDate': '2026-09-24T10:30:00',
         'teeth': [
-          {
-            'id': 10,
-            'quadrant': 'LOWER_LEFT',
-            'toothNumber': 6,
-          }
+          {'id': 10, 'quadrant': 'LOWER_LEFT', 'toothNumber': 6},
         ],
       });
 
@@ -162,19 +166,31 @@ void main() {
 
     test('session status round-trips and parses with defaults', () {
       // JSON value -> enum.
-      expect(TreatmentSessionStatus.fromJson('SCHEDULED'),
-          TreatmentSessionStatus.scheduled);
-      expect(TreatmentSessionStatus.fromJson('COMPLETED'),
-          TreatmentSessionStatus.completed);
-      expect(TreatmentSessionStatus.fromJson('CANCELLED'),
-          TreatmentSessionStatus.cancelled);
-      expect(TreatmentSessionStatus.fromJson('NO_SHOW'),
-          TreatmentSessionStatus.noShow);
-      expect(TreatmentSessionStatus.fromJson('IN_PROGRESS'),
-          TreatmentSessionStatus.inProgress);
+      expect(
+        TreatmentSessionStatus.fromJson('SCHEDULED'),
+        TreatmentSessionStatus.scheduled,
+      );
+      expect(
+        TreatmentSessionStatus.fromJson('COMPLETED'),
+        TreatmentSessionStatus.completed,
+      );
+      expect(
+        TreatmentSessionStatus.fromJson('CANCELLED'),
+        TreatmentSessionStatus.cancelled,
+      );
+      expect(
+        TreatmentSessionStatus.fromJson('NO_SHOW'),
+        TreatmentSessionStatus.noShow,
+      );
+      expect(
+        TreatmentSessionStatus.fromJson('IN_PROGRESS'),
+        TreatmentSessionStatus.inProgress,
+      );
       // Unknown / missing values degrade to the fresh-reservation state.
-      expect(TreatmentSessionStatus.fromJson('MAYBE'),
-          TreatmentSessionStatus.scheduled);
+      expect(
+        TreatmentSessionStatus.fromJson('MAYBE'),
+        TreatmentSessionStatus.scheduled,
+      );
       expect(TreatmentSessionStatus.fromJson(null), isNull);
 
       // Enum -> JSON value (what the update request sends).
@@ -222,7 +238,7 @@ void main() {
             'totalCost': 1000,
             'totalPaid': 400,
             'totalDebt': 600,
-          }
+          },
         ],
         'grandTotalDebt': 600,
       });
@@ -233,8 +249,9 @@ void main() {
     });
   });
 
-  testWidgets('Jalali date picker renders every day of the month',
-      (tester) async {
+  testWidgets('Jalali date picker renders every day of the month', (
+    tester,
+  ) async {
     // Regression: building day ۱۰ used to throw a RangeError.
     JalaliDate? picked;
     await tester.pumpWidget(
@@ -275,72 +292,76 @@ void main() {
   });
 
   testWidgets(
-      'Jalali picker arrows render «< month year >» (left chevron = previous, right chevron = next)',
-      (tester) async {
-    JalaliDate? picked;
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: buildDDTheme(),
-        home: Scaffold(
-          body: Builder(
-            builder: (context) => Center(
-              child: ElevatedButton(
-                onPressed: () async {
-                  picked = await showJalaliDatePicker(
-                    context,
-                    initialDate: JalaliDate(1404, 7, 15),
-                  );
-                },
-                child: const Text('open'),
+    'Jalali picker arrows render «< month year >» (left chevron = previous, right chevron = next)',
+    (tester) async {
+      JalaliDate? picked;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildDDTheme(),
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => Center(
+                child: ElevatedButton(
+                  onPressed: () async {
+                    picked = await showJalaliDatePicker(
+                      context,
+                      initialDate: JalaliDate(1404, 7, 15),
+                    );
+                  },
+                  child: const Text('open'),
+                ),
               ),
             ),
           ),
         ),
-      ),
-    );
-    await tester.tap(find.text('open'));
-    await tester.pumpAndSettle();
+      );
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
 
-    // Mehr 1404 is shown initially.
-    expect(find.text(jalaliMonths[6]), findsOneWidget);
+      // Mehr 1404 is shown initially.
+      expect(find.text(jalaliMonths[6]), findsOneWidget);
 
-    // Visual order is pinned: «<» sits on the LEFT of «>» («< year month >»).
-    final leftRect = tester.getRect(find.byIcon(Icons.chevron_left_rounded));
-    final rightRect = tester.getRect(find.byIcon(Icons.chevron_right_rounded));
-    expect(leftRect.center.dx < rightRect.center.dx, isTrue);
+      // Visual order is pinned: «<» sits on the LEFT of «>» («< year month >»).
+      final leftRect = tester.getRect(find.byIcon(Icons.chevron_left_rounded));
+      final rightRect = tester.getRect(
+        find.byIcon(Icons.chevron_right_rounded),
+      );
+      expect(leftRect.center.dx < rightRect.center.dx, isTrue);
 
-    // Persian calendar structure: the week starts on Saturday and, like
-    // every Jalali calendar, Saturday is the RIGHTMOST column (جمعه last).
-    final satRect = tester.getRect(find.text('ش'));
-    final friRect = tester.getRect(find.text('ج'));
-    expect(satRect.center.dx > friRect.center.dx, isTrue);
+      // Persian calendar structure: the week starts on Saturday and, like
+      // every Jalali calendar, Saturday is the RIGHTMOST column (جمعه last).
+      final satRect = tester.getRect(find.text('ش'));
+      final friRect = tester.getRect(find.text('ج'));
+      expect(satRect.center.dx > friRect.center.dx, isTrue);
 
-    // Day numbers are rendered in Persian digits (۱۵), never Latin (15).
-    expect(find.text(faDigit(15)), findsOneWidget);
-    expect(find.text('15'), findsNothing);
+      // Day numbers are rendered in Persian digits (۱۵), never Latin (15).
+      expect(find.text(faDigit(15)), findsOneWidget);
+      expect(find.text('15'), findsNothing);
 
-    // The header title keeps Persian reading order: the year sits LEFT
-    // of the month, so the header reads «< year month >».
-    final monthRect = tester.getRect(find.byType(DropdownButton<int>).first);
-    final yearRect = tester.getRect(find.byType(DropdownButton<int>).last);
-    expect(yearRect.center.dx < monthRect.center.dx, isTrue);
+      // The header title keeps Persian reading order: the year sits LEFT
+      // of the month, so the header reads «< year month >».
+      final monthRect = tester.getRect(find.byType(DropdownButton<int>).first);
+      final yearRect = tester.getRect(find.byType(DropdownButton<int>).last);
+      expect(yearRect.center.dx < monthRect.center.dx, isTrue);
 
-    // The RIGHT chevron (>) on the right goes forward: Mehr → Aban.
-    await tester.tap(find.byIcon(Icons.chevron_right_rounded));
-    await tester.pumpAndSettle();
-    expect(find.text(jalaliMonths[7]), findsOneWidget);
-    expect(find.text(jalaliMonths[6]), findsNothing);
+      // The RIGHT chevron (>) on the right goes forward: Mehr → Aban.
+      await tester.tap(find.byIcon(Icons.chevron_right_rounded));
+      await tester.pumpAndSettle();
+      expect(find.text(jalaliMonths[7]), findsOneWidget);
+      expect(find.text(jalaliMonths[6]), findsNothing);
 
-    // The LEFT chevron (<) on the left goes back: Aban → Mehr.
-    await tester.tap(find.byIcon(Icons.chevron_left_rounded));
-    await tester.pumpAndSettle();
-    expect(find.text(jalaliMonths[6]), findsOneWidget);
-    expect(find.text(jalaliMonths[7]), findsNothing);
-    expect(picked, isNull);
-  });
+      // The LEFT chevron (<) on the left goes back: Aban → Mehr.
+      await tester.tap(find.byIcon(Icons.chevron_left_rounded));
+      await tester.pumpAndSettle();
+      expect(find.text(jalaliMonths[6]), findsOneWidget);
+      expect(find.text(jalaliMonths[7]), findsNothing);
+      expect(picked, isNull);
+    },
+  );
 
-  testWidgets('Jalali picker year dropdown jumps directly, 5+ years back',
-      (tester) async {
+  testWidgets('Jalali picker year dropdown jumps directly, 5+ years back', (
+    tester,
+  ) async {
     JalaliDate? picked;
     await tester.pumpWidget(
       MaterialApp(
@@ -385,8 +406,9 @@ void main() {
     expect(picked!.format(), '1399/07/10');
   });
 
-  testWidgets('Jalali picker blocks months and days before firstDate',
-      (tester) async {
+  testWidgets('Jalali picker blocks months and days before firstDate', (
+    tester,
+  ) async {
     JalaliDate? picked;
     await tester.pumpWidget(
       MaterialApp(
@@ -423,14 +445,18 @@ void main() {
     final before = tester.widget<GestureDetector>(
       find
           .ancestor(
-              of: find.text(faDigit(5)), matching: find.byType(GestureDetector))
+            of: find.text(faDigit(5)),
+            matching: find.byType(GestureDetector),
+          )
           .first,
     );
     expect(before.onTap, isNull);
     final allowed = tester.widget<GestureDetector>(
       find
           .ancestor(
-              of: find.text(faDigit(15)), matching: find.byType(GestureDetector))
+            of: find.text(faDigit(15)),
+            matching: find.byType(GestureDetector),
+          )
           .first,
     );
     expect(allowed.onTap, isNotNull);
@@ -443,6 +469,34 @@ void main() {
     expect(picked!.format(), '1404/07/15');
   });
 
+  testWidgets('slot time picker keeps the custom-time action on one line', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(900, 700));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildDDTheme(),
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => Center(
+              child: ElevatedButton(
+                onPressed: () => showSlotTimePicker(context),
+                child: const Text('open'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.text(S.otherTime), findsOneWidget);
+    expect(find.text(faDigits('09:00')), findsOneWidget);
+    expect(find.text(faDigits('19:30')), findsOneWidget);
+  });
+
   testWidgets('theme carries the palette and Vazirmatn', (tester) async {
     final theme = buildDDTheme();
     expect(theme.scaffoldBackgroundColor, DDColors.background);
@@ -450,8 +504,9 @@ void main() {
     expect(theme.textTheme.bodyMedium!.fontFamily, 'Vazirmatn');
   });
 
-  testWidgets('monthly line chart renders month labels and empty state',
-      (tester) async {
+  testWidgets('monthly line chart renders month labels and empty state', (
+    tester,
+  ) async {
     // With data: all twelve month labels are laid out.
     await tester.pumpWidget(
       MaterialApp(
@@ -500,11 +555,97 @@ void main() {
     expect(find.text(jalaliMonths[0]), findsNothing);
   });
 
+  testWidgets('toolbar, metrics and charts fit a desktop window', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(1280, 800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildDDTheme(),
+        builder: (context, child) =>
+            Directionality(textDirection: TextDirection.rtl, child: child!),
+        home: Scaffold(
+          body: Column(
+            children: [
+              DDToolbar(
+                title: S.dashboardTitle,
+                subtitle: S.financeSubtitle,
+                actions: [
+                  DDIconButton(icon: Icons.refresh_rounded, onPressed: () {}),
+                  ElevatedButton(
+                    onPressed: () {},
+                    child: const Text(S.quickRegister),
+                  ),
+                ],
+              ),
+              Expanded(
+                child: ListView(
+                  padding: DDInsets.page,
+                  children: [
+                    DDMetricGrid(
+                      children: [
+                        for (var i = 0; i < 4; i++)
+                          StatCard(
+                            label: S.monthIncome,
+                            value: faMoney(1500000),
+                            icon: Icons.payments_rounded,
+                            bubbleColor: DDColors.mint,
+                            iconColor: DDColors.success,
+                            detail: S.moreThanLastMonth,
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    DDChartFrame(
+                      title: S.newPatientsChart,
+                      hint: S.newPatientsChartHint,
+                      chart: DDLineChart(
+                        points: [
+                          for (var i = 0; i < 12; i++)
+                            DDLineChartPoint(
+                              jalaliYear: 1404,
+                              jalaliMonth: i + 1,
+                              value: i + 1,
+                            ),
+                        ],
+                        unit: S.patientsUnit,
+                        variant: DDChartVariant.column,
+                        color: DDColors.accent,
+                        seriesLabel: S.patientsSeries,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+    expect(find.text(S.dashboardTitle), findsOneWidget);
+    expect(find.text(jalaliMonths[0]), findsOneWidget);
+    expect(find.text(S.currentMonthMark), findsOneWidget);
+
+    final toolbar = tester.getRect(find.byType(DDToolbar));
+    final date = tester.getRect(find.text(faDateLong(DateTime.now())));
+    final action = tester.getRect(find.text(S.quickRegister));
+    final title = tester.getRect(find.text(S.dashboardTitle));
+    final refresh = tester.getRect(find.byIcon(Icons.refresh_rounded));
+    expect(date.center.dx, closeTo(toolbar.center.dx, 28));
+    expect(action.right, lessThan(date.left));
+    expect(action.left, lessThan(refresh.left));
+    expect(title.left, greaterThan(date.right));
+  });
+
   // Regression: the test-connection button runs inside a tap handler, so it
   // must use read (not watch) for AppSettings — a listening provider access
   // from an event handler throws in debug mode.
-  testWidgets('settings test-connection button reads settings safely',
-      (tester) async {
+  testWidgets('settings test-connection button reads settings safely', (
+    tester,
+  ) async {
     SharedPreferences.setMockInitialValues({
       'dentaldesk.server.url': 'http://127.0.0.1:9', // unreachable on purpose
     });
@@ -539,8 +680,9 @@ void dentalChartGeometryTests() {
     test('places all 32 permanent teeth, 8 per quadrant', () {
       expect(teeth.length, 32);
       for (final q in ToothQuadrant.values) {
-        final inQuadrant =
-            teeth.where((t) => t.quadrant == q).map((t) => t.toothNumber);
+        final inQuadrant = teeth
+            .where((t) => t.quadrant == q)
+            .map((t) => t.toothNumber);
         expect(inQuadrant.toSet(), {for (var n = 1; n <= 8; n++) n});
       }
     });
@@ -549,10 +691,8 @@ void dentalChartGeometryTests() {
       for (final t in teeth) {
         expect(t.boxLeft, greaterThanOrEqualTo(-4));
         expect(t.boxTop, greaterThanOrEqualTo(-4));
-        expect(t.boxLeft + t.boxWidth,
-            lessThanOrEqualTo(size.width + 4));
-        expect(t.boxTop + t.boxHeight,
-            lessThanOrEqualTo(size.height + 4));
+        expect(t.boxLeft + t.boxWidth, lessThanOrEqualTo(size.width + 4));
+        expect(t.boxTop + t.boxHeight, lessThanOrEqualTo(size.height + 4));
       }
     });
 
@@ -587,8 +727,7 @@ void dentalChartGeometryTests() {
         // Neighbor boxes do not overlap on their arch tangent.
         for (var i = 1; i < side.length; i++) {
           final dist = (side[i].center - side[i - 1].center).distance;
-          expect(dist,
-              greaterThan((side[i].width + side[i - 1].width) * 0.45));
+          expect(dist, greaterThan((side[i].width + side[i - 1].width) * 0.45));
         }
       }
     });
@@ -596,11 +735,15 @@ void dentalChartGeometryTests() {
     test('front teeth are narrower than molars', () {
       ToothPlacement byNumber(ToothQuadrant q, int n) =>
           teeth.firstWhere((t) => t.quadrant == q && t.toothNumber == n);
-      expect(byNumber(ToothQuadrant.upperRight, 1).width,
-          lessThan(byNumber(ToothQuadrant.upperRight, 6).width));
+      expect(
+        byNumber(ToothQuadrant.upperRight, 1).width,
+        lessThan(byNumber(ToothQuadrant.upperRight, 6).width),
+      );
       // Canines are the longest teeth.
-      expect(byNumber(ToothQuadrant.upperRight, 3).length,
-          greaterThan(byNumber(ToothQuadrant.upperRight, 1).length));
+      expect(
+        byNumber(ToothQuadrant.upperRight, 3).length,
+        greaterThan(byNumber(ToothQuadrant.upperRight, 1).length),
+      );
     });
   });
 }

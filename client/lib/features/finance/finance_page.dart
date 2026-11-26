@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/api/models.dart';
 import '../../core/context_ext.dart';
 import '../../core/l10n/strings.dart';
+import '../../core/navigation.dart';
 import '../../core/theme/dd_colors.dart';
 import '../../core/utils/fa.dart';
 import '../../core/widgets/dd_line_chart.dart';
@@ -32,10 +33,7 @@ class _FinancePageState extends State<FinancePage> {
       context.api.dashboard(context.baseUrl),
       context.api.debtors(context.baseUrl),
     ]);
-    return (
-      results[0] as DashboardStats,
-      results[1] as DebtorList,
-    );
+    return (results[0] as DashboardStats, results[1] as DebtorList);
   }
 
   @override
@@ -46,127 +44,122 @@ class _FinancePageState extends State<FinancePage> {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(26, 26, 12, 26),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          PageHeader(
-            title: S.financeTitle,
-            subtitle: '${S.financeSubtitle} — ${S.navFinance}',
-            trailing: IconButton(
+    final go = ShellScope.maybeOf(context)?.goTo;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        DDToolbar(
+          title: S.financeTitle,
+          subtitle: S.financeSubtitle,
+          actions: [
+            DDIconButton(
+              icon: Icons.refresh_rounded,
+              tooltip: S.refresh,
               onPressed: _reload,
-              icon: const Icon(Icons.refresh_rounded),
-              style: IconButton.styleFrom(
-                backgroundColor: DDColors.surface,
-                side: const BorderSide(color: DDColors.border),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-              ),
             ),
-          ),
-          const SizedBox(height: 24),
-          Expanded(
+          ],
+        ),
+        Expanded(
+          child: Padding(
+            padding: DDInsets.page,
             child: ApiBody(
               future: _future,
               onRetry: _reload,
               builder: (context, data) {
                 final stats = data.$1;
                 final debtors = data.$2;
+                final income = stats.monthlyIncome.length < 2
+                    ? null
+                    : monthChangeLabel(
+                        current: stats.monthlyIncome.last.amount ?? 0,
+                        previous:
+                            stats
+                                .monthlyIncome[stats.monthlyIncome.length - 2]
+                                .amount ??
+                            0,
+                        money: true,
+                      );
+                final incomeColor = stats.monthlyIncome.length < 2
+                    ? null
+                    : monthChangeColor(
+                        current: stats.monthlyIncome.last.amount ?? 0,
+                        previous:
+                            stats
+                                .monthlyIncome[stats.monthlyIncome.length - 2]
+                                .amount ??
+                            0,
+                      );
                 return RefreshIndicator(
                   color: DDColors.primary,
                   onRefresh: () async => _reload(),
                   child: ListView(
                     children: [
-                      // Money at a glance.
-                      LayoutBuilder(builder: (context, constraints) {
-                        const cardWidth = 272.0;
-                        final columns =
-                            (constraints.maxWidth / cardWidth).floor().clamp(2, 4);
-                        const spacing = 14.0;
-                        final itemWidth =
-                            (constraints.maxWidth - spacing * (columns - 1)) /
-                                columns;
-                        final rows = [
-                          (
-                            S.monthIncome,
-                            faMoney(stats.monthIncome),
-                            Icons.payments_rounded,
-                            DDColors.mint,
-                            DDColors.success
+                      DDMetricGrid(
+                        children: [
+                          StatCard(
+                            label: S.monthIncome,
+                            value: faMoney(stats.monthIncome),
+                            icon: Icons.payments_rounded,
+                            bubbleColor: DDColors.mint,
+                            iconColor: DDColors.success,
+                            detail: income,
+                            detailColor: incomeColor,
                           ),
-                          (
-                            S.totalDebt,
-                            faMoney(stats.totalDebt),
-                            Icons.account_balance_wallet_rounded,
-                            DDColors.pink,
-                            DDColors.error
+                          StatCard(
+                            label: S.totalDebt,
+                            value: faMoney(stats.totalDebt),
+                            icon: Icons.account_balance_wallet_rounded,
+                            bubbleColor: DDColors.pink,
+                            iconColor: DDColors.error,
+                            detail: stats.totalDebt > 0
+                                ? S.debtNeedsFollowUp
+                                : S.booksBalanced,
+                            detailColor: stats.totalDebt > 0
+                                ? DDColors.error
+                                : DDColors.success,
                           ),
-                          (
-                            S.totalPatients,
-                            faNumber(stats.totalPatients),
-                            Icons.person_rounded,
-                            DDColors.primarySoft,
-                            DDColors.primary
+                          StatCard(
+                            label: S.totalPatients,
+                            value: faNumber(stats.totalPatients),
+                            icon: Icons.person_rounded,
+                            bubbleColor: DDColors.primarySoft,
+                            iconColor: DDColors.primary,
+                            onTap: go == null
+                                ? null
+                                : () => go(ShellDestinations.patients),
                           ),
-                          (
-                            S.newThisMonth,
-                            faNumber(stats.newPatientsThisMonth),
-                            Icons.person_add_alt_rounded,
-                            DDColors.peach,
-                            DDColors.warning
+                          StatCard(
+                            label: S.newThisMonth,
+                            value: faNumber(stats.newPatientsThisMonth),
+                            icon: Icons.person_add_alt_rounded,
+                            bubbleColor: DDColors.peach,
+                            iconColor: DDColors.warning,
+                            onTap: go == null
+                                ? null
+                                : () => go(ShellDestinations.patients),
                           ),
-                        ];
-                        return Wrap(
-                          spacing: spacing,
-                          runSpacing: spacing,
-                          children: [
-                            for (final row in rows)
-                              SizedBox(
-                                width: itemWidth,
-                                child: StatCard(
-                                  label: row.$1,
-                                  value: row.$2,
-                                  icon: row.$3,
-                                  bubbleColor: row.$4,
-                                  iconColor: row.$5,
-                                ),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+                      DDChartFrame(
+                        title: S.monthIncomeChart,
+                        hint: S.incomeChartHint,
+                        chart: DDLineChart(
+                          points: [
+                            for (final m in stats.monthlyIncome)
+                              DDLineChartPoint(
+                                jalaliYear: m.jalaliYear,
+                                jalaliMonth: m.jalaliMonth,
+                                value: m.amount ?? 0,
                               ),
                           ],
-                        );
-                      }),
-                      const SizedBox(height: 22),
-                      // Twelve-month income chart — Jalali months, oldest
-                      // on the right, current month highlighted.
-                      DDCard(
-                        radius: 10,
-                        padding: const EdgeInsets.all(16),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            Text(
-                              S.monthIncomeChart,
-                              style: const TextStyle(
-                                  fontSize: 14, fontWeight: FontWeight.w700),
-                            ),
-                            const SizedBox(height: 14),
-                            DDLineChart(
-                              points: [
-                                for (final m in stats.monthlyIncome)
-                                  DDLineChartPoint(
-                                    jalaliYear: m.jalaliYear,
-                                    jalaliMonth: m.jalaliMonth,
-                                    value: m.amount ?? 0,
-                                  ),
-                              ],
-                              unit: 'تومان',
-                              money: true,
-                            ),
-                          ],
+                          unit: 'تومان',
+                          money: true,
+                          color: DDColors.primary,
+                          seriesLabel: S.incomeSeries,
                         ),
                       ),
-                      const SizedBox(height: 22),
+                      const SizedBox(height: 16),
                       _DebtorsCard(debtors: debtors),
                     ],
                   ),
@@ -174,8 +167,8 @@ class _FinancePageState extends State<FinancePage> {
               },
             ),
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
@@ -210,8 +203,7 @@ class _DebtorsCard extends StatelessWidget {
               const Spacer(),
               if (debtors.entries.isNotEmpty)
                 DDChip(
-                  label:
-                      '${S.totalDebtOf}: ${faMoney(debtors.grandTotalDebt)}',
+                  label: '${S.totalDebtOf}: ${faMoney(debtors.grandTotalDebt)}',
                   backgroundColor: DDColors.pink,
                   foregroundColor: DDColors.error,
                 ),
@@ -223,8 +215,10 @@ class _DebtorsCard extends StatelessWidget {
               padding: const EdgeInsets.symmetric(vertical: 12),
               child: Text(
                 S.noDebtors,
-                style:
-                    const TextStyle(fontSize: 12.5, color: DDColors.textMuted),
+                style: const TextStyle(
+                  fontSize: 12.5,
+                  color: DDColors.textMuted,
+                ),
               ),
             )
           else
@@ -269,10 +263,10 @@ class _DebtorRowState extends State<_DebtorRow> {
         onTap: e.patientId == null
             ? null
             : () => Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) => PatientDetailPage(patientId: e.patientId!),
-                  ),
+                MaterialPageRoute(
+                  builder: (_) => PatientDetailPage(patientId: e.patientId!),
                 ),
+              ),
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 120),
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),

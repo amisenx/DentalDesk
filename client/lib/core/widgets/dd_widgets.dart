@@ -2,10 +2,17 @@ import 'package:flutter/material.dart';
 
 import '../l10n/strings.dart';
 import '../theme/dd_colors.dart';
+import '../utils/fa.dart';
+
+/// Page inset shared by every main screen. Directional, so the RTL
+/// shell keeps the same gap on both sides of the content.
+abstract final class DDInsets {
+  static const page = EdgeInsetsDirectional.fromSTEB(24, 20, 24, 24);
+}
 
 /// Crisp white surface card used everywhere in the app — the structured
 /// document block elevated against the warm cream canvas.
-class DDCard extends StatelessWidget {
+class DDCard extends StatefulWidget {
   const DDCard({
     super.key,
     required this.child,
@@ -24,22 +31,221 @@ class DDCard extends StatelessWidget {
   final VoidCallback? onTap;
 
   @override
+  State<DDCard> createState() => _DDCardState();
+}
+
+class _DDCardState extends State<DDCard> {
+  bool _hovered = false;
+
+  @override
   Widget build(BuildContext context) {
-    final card = Container(
-      padding: padding,
+    final interactive = widget.onTap != null;
+    final card = AnimatedContainer(
+      duration: const Duration(milliseconds: 120),
+      curve: Curves.easeOut,
+      padding: widget.padding,
       decoration: BoxDecoration(
-        color: color ?? DDColors.surface,
-        borderRadius: BorderRadius.circular(radius),
-        border: Border.all(color: borderColor ?? DDColors.border),
+        color: widget.color ?? DDColors.surface,
+        borderRadius: BorderRadius.circular(widget.radius),
+        border: Border.all(
+          color: interactive && _hovered
+              ? DDColors.primary.withValues(alpha: 0.55)
+              : (widget.borderColor ?? DDColors.border),
+        ),
+        boxShadow: DDColors.cardShadow,
       ),
-      child: child,
+      child: widget.child,
     );
-    if (onTap == null) {
+    if (!interactive) {
       return card;
     }
     return MouseRegion(
       cursor: SystemMouseCursors.click,
-      child: GestureDetector(onTap: onTap, child: card),
+      onEnter: (_) => setState(() => _hovered = true),
+      onExit: (_) => setState(() => _hovered = false),
+      child: GestureDetector(onTap: widget.onTap, child: card),
+    );
+  }
+}
+
+/// The desktop toolbar shared by every main page.
+///
+/// Physical layout, independent of RTL: actions on the left (the last
+/// child is the primary action, so it is the leftmost), the clinic date
+/// in the center, and the section title on the right.
+class DDToolbar extends StatelessWidget {
+  const DDToolbar({
+    super.key,
+    required this.title,
+    this.subtitle,
+    this.actions = const [],
+  });
+
+  final String title;
+  final String? subtitle;
+  final List<Widget> actions;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 52,
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      decoration: const BoxDecoration(
+        color: DDColors.toolbar,
+        border: Border(bottom: BorderSide(color: DDColors.toolbarBorder)),
+      ),
+      child: Row(
+        textDirection: TextDirection.ltr,
+        children: [
+          Expanded(
+            child: Align(alignment: Alignment.centerLeft, child: _actions()),
+          ),
+          _date(),
+          Expanded(
+            child: Align(alignment: Alignment.centerRight, child: _title()),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _actions() {
+    return Row(
+      textDirection: TextDirection.ltr,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (var i = actions.length - 1; i >= 0; i--) ...[
+          if (i < actions.length - 1) const SizedBox(width: 8),
+          actions[i],
+        ],
+      ],
+    );
+  }
+
+  Widget _date() {
+    return Row(
+      textDirection: TextDirection.rtl,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const Icon(
+          Icons.calendar_today_rounded,
+          size: 14,
+          color: DDColors.textMuted,
+        ),
+        const SizedBox(width: 6),
+        Text(
+          faDateLong(DateTime.now()),
+          style: const TextStyle(
+            fontSize: 12.5,
+            fontWeight: FontWeight.w600,
+            color: DDColors.text,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _title() {
+    return Row(
+      textDirection: TextDirection.rtl,
+      children: [
+        Flexible(
+          flex: 0,
+          fit: FlexFit.loose,
+          child: Semantics(
+            header: true,
+            child: Text(
+              title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w700,
+                color: DDColors.text,
+              ),
+            ),
+          ),
+        ),
+        if (subtitle != null)
+          Flexible(
+            child: Padding(
+              padding: const EdgeInsetsDirectional.only(start: 10),
+              child: Text(
+                subtitle!,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w500,
+                  color: DDColors.textMuted,
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// Square icon button used for toolbar commands such as refresh.
+class DDIconButton extends StatelessWidget {
+  const DDIconButton({
+    super.key,
+    required this.icon,
+    required this.onPressed,
+    this.tooltip,
+  });
+
+  final IconData icon;
+  final VoidCallback? onPressed;
+  final String? tooltip;
+
+  @override
+  Widget build(BuildContext context) {
+    return IconButton(
+      tooltip: tooltip,
+      onPressed: onPressed,
+      icon: Icon(icon, size: 18),
+      style: IconButton.styleFrom(
+        backgroundColor: DDColors.surface,
+        foregroundColor: DDColors.text,
+        disabledBackgroundColor: DDColors.surfaceLavender,
+        side: const BorderSide(color: DDColors.border),
+        fixedSize: const Size(34, 34),
+        minimumSize: const Size(34, 34),
+        padding: EdgeInsets.zero,
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+      ),
+    );
+  }
+}
+
+/// Subpage bar. Matches the shell toolbar: toolbar fill, hairline, 52px.
+class DDAppBar extends StatelessWidget implements PreferredSizeWidget {
+  const DDAppBar({super.key, required this.title});
+
+  final Widget title;
+
+  @override
+  Size get preferredSize => const Size.fromHeight(53);
+
+  @override
+  Widget build(BuildContext context) {
+    return AppBar(
+      toolbarHeight: 52,
+      backgroundColor: DDColors.toolbar,
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
+      scrolledUnderElevation: 0,
+      title: title,
+      bottom: const PreferredSize(
+        preferredSize: Size.fromHeight(1),
+        child: SizedBox(
+          height: 1,
+          child: ColoredBox(color: DDColors.toolbarBorder),
+        ),
+      ),
     );
   }
 }
@@ -60,7 +266,7 @@ class PageHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 22),
+      padding: const EdgeInsets.only(bottom: 16),
       child: Row(
         children: [
           Expanded(
@@ -72,7 +278,10 @@ class PageHeader extends StatelessWidget {
                   const SizedBox(height: 4),
                   Text(
                     subtitle!,
-                    style: const TextStyle(color: DDColors.textMuted, fontSize: 13),
+                    style: const TextStyle(
+                      color: DDColors.textMuted,
+                      fontSize: 13,
+                    ),
                   ),
                 ],
               ],
@@ -165,12 +374,9 @@ class DDChip extends StatelessWidget {
           ],
           Text(
             label,
-            style: textStyle ??
-                TextStyle(
-                  color: fg,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                ),
+            style:
+                textStyle ??
+                TextStyle(color: fg, fontSize: 12, fontWeight: FontWeight.w600),
           ),
         ],
       ),
@@ -222,10 +428,11 @@ class DDEmptyState extends StatelessWidget {
             ElevatedButton(
               style: ElevatedButton.styleFrom(
                 backgroundColor: DDColors.primarySoft,
-                foregroundColor: DDColors.primary,
+                foregroundColor: DDColors.primaryDark,
                 elevation: 0,
-                shape:
-                    RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
               ),
               onPressed: onAction,
               child: Text(actionLabel!),
@@ -237,7 +444,8 @@ class DDEmptyState extends StatelessWidget {
   }
 }
 
-/// Card showing one dashboard stat.
+/// Card showing one dashboard stat. The label sits above the value so
+/// the number is read as the answer to a question, not as a headline.
 class StatCard extends StatelessWidget {
   const StatCard({
     super.key,
@@ -246,6 +454,8 @@ class StatCard extends StatelessWidget {
     required this.icon,
     required this.bubbleColor,
     this.iconColor,
+    this.detail,
+    this.detailColor,
     this.onTap,
   });
 
@@ -254,51 +464,162 @@ class StatCard extends StatelessWidget {
   final IconData icon;
   final Color bubbleColor;
   final Color? iconColor;
+  final String? detail;
+  final Color? detailColor;
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     return DDCard(
       onTap: onTap,
-      child: Row(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            width: 46,
-            height: 46,
-            decoration: BoxDecoration(
-              color: bubbleColor,
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Icon(icon, size: 21, color: iconColor ?? DDColors.primaryDark),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  value,
-                  style: const TextStyle(
-                    fontSize: 21,
-                    fontWeight: FontWeight.w700,
-                    color: DDColors.text,
-                  ),
+          Row(
+            children: [
+              Container(
+                width: 32,
+                height: 32,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: bubbleColor,
+                  borderRadius: BorderRadius.circular(8),
                 ),
-                const SizedBox(height: 2),
-                Text(
+                child: Icon(
+                  icon,
+                  size: 17,
+                  color: iconColor ?? DDColors.primaryDark,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
                   label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
                     color: DDColors.textMuted,
                   ),
                 ),
-              ],
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          SizedBox(
+            height: 46,
+            child: Align(
+              alignment: AlignmentDirectional.topStart,
+              child: Text(
+                value,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                  color: DDColors.text,
+                  height: 1.25,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 6),
+          SizedBox(
+            height: 32,
+            child: Align(
+              alignment: AlignmentDirectional.topStart,
+              child: Text(
+                detail ?? '',
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w600,
+                  color: detail == null
+                      ? Colors.transparent
+                      : (detailColor ?? DDColors.textMuted),
+                  height: 1.35,
+                ),
+              ),
             ),
           ),
         ],
       ),
     );
   }
+}
+
+/// Lays stat cards out in a row that wraps to two columns, then one.
+class DDMetricGrid extends StatelessWidget {
+  const DDMetricGrid({super.key, required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final columns = constraints.maxWidth >= 1040
+            ? 4
+            : constraints.maxWidth >= 640
+            ? 2
+            : 1;
+        final rows = <Widget>[];
+        for (var i = 0; i < children.length; i += columns) {
+          final end = i + columns > children.length
+              ? children.length
+              : i + columns;
+          final slice = children.sublist(i, end);
+          rows.add(
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (var j = 0; j < slice.length; j++) ...[
+                  if (j > 0) const SizedBox(width: 16),
+                  Expanded(child: slice[j]),
+                ],
+              ],
+            ),
+          );
+        }
+        return Column(
+          children: [
+            for (var i = 0; i < rows.length; i++) ...[
+              if (i > 0) const SizedBox(height: 16),
+              rows[i],
+            ],
+          ],
+        );
+      },
+    );
+  }
+}
+
+/// Sentence describing this month against the previous one.
+String monthChangeLabel({
+  required num current,
+  required num previous,
+  required bool money,
+}) {
+  final diff = current - previous;
+  if (diff == 0) return S.sameAsLastMonth;
+  final shown = money ? faMoney(diff.abs()) : faNumber(diff.abs());
+  final word = diff > 0 ? S.moreThanLastMonth : S.lessThanLastMonth;
+  return '$shown $word';
+}
+
+/// Green when the change is the desirable direction.
+Color monthChangeColor({
+  required num current,
+  required num previous,
+  bool higherIsBetter = true,
+}) {
+  final diff = current - previous;
+  if (diff == 0) return DDColors.textMuted;
+  final good = higherIsBetter ? diff > 0 : diff < 0;
+  return good ? DDColors.success : DDColors.error;
 }
 
 /// Small label above a form field.
@@ -462,14 +783,14 @@ class FlagChip extends StatelessWidget {
                 borderRadius: BorderRadius.circular(4),
                 border: active
                     ? null
-                    : Border.all(
-                        color: DDColors.textMuted,
-                        width: 1.4,
-                      ),
+                    : Border.all(color: DDColors.textMuted, width: 1.4),
               ),
               child: active
-                  ? const Icon(Icons.check_rounded,
-                      size: 12, color: Colors.white)
+                  ? const Icon(
+                      Icons.check_rounded,
+                      size: 12,
+                      color: Colors.white,
+                    )
                   : null,
             ),
             const SizedBox(width: 8),

@@ -24,7 +24,11 @@ Single source of truth: `lib/core/theme/dd_colors.dart`.
 | Token | Value | Role |
 | --- | --- | --- |
 | `DDColors.background` | `#FAF4EC` | Window canvas — warm cream |
-| `DDColors.surface` | `#FFFFFF` | Cards, panels, sidebar, header bar |
+| `DDColors.surface` | `#FFFFFF` | Cards and panels |
+| `DDColors.sidebar` | `#E4D3BE` | Navigation rail — darker than the canvas and the toolbar |
+| `DDColors.sidebarBorder` | `#D4C2A8` | Hairline between the sidebar and the page |
+| `DDColors.toolbar` | `#F1E8DA` | Toolbar and subpage bars — slightly darker than the canvas |
+| `DDColors.toolbarBorder` | `#E4D5C2` | Hairline under the toolbar |
 | `DDColors.primary` | `#B8774A` | Muted apricot — section banners, primary buttons, active nav, focus |
 | `DDColors.primaryDark` | `#8C5732` | Deep apricot — emphasis text, links |
 | `DDColors.lavender` | `#E0A87B` | Light apricot — secondary accent, gradients |
@@ -61,8 +65,15 @@ titles, 13.5 body, 12.5 small, 12 captions.
 
 ## Core components
 
+- **`DDToolbar`** — the desktop command bar on every main screen.
+  Background (`toolbar`) is slightly darker than the canvas. The Jalali
+  date is centered. Actions sit on the physical left; the primary
+  action is the last child, so it is the leftmost. The section title
+  sits on the right. Subpages use `DDAppBar`, the same bar with a back
+  button.
 - **`DDCard`** (`core/widgets/dd_widgets.dart`) — white block, warm
-  hairline border, radius 10. The container of nearly everything.
+  hairline border, one shared shadow, radius 10. The container of
+  nearly everything. Tappable cards pick up an apricot border on hover.
 - **`DDFormSection`** — the signature element: a white card topped with a
   muted apricot banner (white bold title, optional icon / trailing widget).
   Use it for every form & detail-view section.
@@ -87,3 +98,9 @@ titles, 13.5 body, 12.5 small, 12 captions.
 5. Buttons: `DDButtons.primary()` / `.soft()` / `.danger()` / `.success()`.
 6. RTL is global — build with `EdgeInsetsDirectional`/`Row` start-logic,
    never mirror manually.
+7. Main screens start with `DDToolbar` and inset their body with
+   `DDInsets.page`. Do not repeat the section title under the toolbar.
+8. Charts: monthly counts are columns (`DDChartVariant.column`, accent
+   teal). Monthly money is an area line (apricot). Oldest month on the
+   right, current month emphasized, exact values only in the hover tip.
+   The sidebar selection is an apricot wash plus a short accent bar.

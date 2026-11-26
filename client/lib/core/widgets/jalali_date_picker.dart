@@ -37,7 +37,8 @@ class _JalaliDatePickerDialog extends StatefulWidget {
   final JalaliDate? lastDate;
 
   @override
-  State<_JalaliDatePickerDialog> createState() => _JalaliDatePickerDialogState();
+  State<_JalaliDatePickerDialog> createState() =>
+      _JalaliDatePickerDialogState();
 }
 
 class _JalaliDatePickerDialogState extends State<_JalaliDatePickerDialog> {
@@ -54,8 +55,8 @@ class _JalaliDatePickerDialogState extends State<_JalaliDatePickerDialog> {
     _month = widget.initialDate.month;
     _selectedDay =
         widget.initialDate.year == _year && widget.initialDate.month == _month
-            ? widget.initialDate.day
-            : null;
+        ? widget.initialDate.day
+        : null;
   }
 
   /// Year range offered by the year dropdown: 100 years back to 5
@@ -144,8 +145,7 @@ class _JalaliDatePickerDialogState extends State<_JalaliDatePickerDialog> {
     // Saturday is the first column of the grid.
     final leadingBlanks = (firstOfMonth.weekday + 1) % 7;
     final today = jalaliNow();
-    final todayIsThisMonth =
-        today.year == _year && today.month == _month;
+    final todayIsThisMonth = today.year == _year && today.month == _month;
 
     return Dialog(
       child: Directionality(
@@ -170,80 +170,87 @@ class _JalaliDatePickerDialogState extends State<_JalaliDatePickerDialog> {
               Directionality(
                 textDirection: TextDirection.ltr,
                 child: Row(
-                children: [
-                  _ArrowButton(
-                    icon: Icons.chevron_left_rounded,
-                    enabled: _canGoPrevious,
-                    onPressed: () => _shiftMonth(-1),
-                  ),
-                  Expanded(
-                    child: Directionality(
-                      textDirection: TextDirection.rtl,
-                      child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Flexible(
-                          child: DropdownButton<int>(
-                            value: _month,
-                            underline: const SizedBox.shrink(),
-                            icon: const Icon(Icons.arrow_drop_down_rounded,
-                                size: 18, color: DDColors.textMuted),
-                            style: const TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w700,
-                              color: DDColors.text,
-                            ),
-                            items: [
-                              for (var m = 1; m <= 12; m++)
-                                DropdownMenuItem(
-                                  value: m,
-                                  child: Text(jalaliMonths[m - 1]),
+                  children: [
+                    _ArrowButton(
+                      icon: Icons.chevron_left_rounded,
+                      enabled: _canGoPrevious,
+                      onPressed: () => _shiftMonth(-1),
+                    ),
+                    Expanded(
+                      child: Directionality(
+                        textDirection: TextDirection.rtl,
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Flexible(
+                              child: DropdownButton<int>(
+                                value: _month,
+                                underline: const SizedBox.shrink(),
+                                icon: const Icon(
+                                  Icons.arrow_drop_down_rounded,
+                                  size: 18,
+                                  color: DDColors.textMuted,
                                 ),
-                            ],
-                            onChanged: (m) {
-                              if (m != null) _jumpTo(_year, m);
-                            },
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                        DropdownButton<int>(
-                          value: _year,
-                          underline: const SizedBox.shrink(),
-                          icon: const Icon(Icons.arrow_drop_down_rounded,
-                              size: 18, color: DDColors.textMuted),
-                          style: const TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w700,
-                            color: DDColors.text,
-                          ),
-                          items: [
-                            for (var y = _minYear; y <= _maxYear; y++)
-                              DropdownMenuItem(
-                                value: y,
-                                child: Text(faDigits('$y')),
+                                style: const TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w700,
+                                  color: DDColors.text,
+                                ),
+                                items: [
+                                  for (var m = 1; m <= 12; m++)
+                                    DropdownMenuItem(
+                                      value: m,
+                                      child: Text(jalaliMonths[m - 1]),
+                                    ),
+                                ],
+                                onChanged: (m) {
+                                  if (m != null) _jumpTo(_year, m);
+                                },
                               ),
+                            ),
+                            const SizedBox(width: 6),
+                            DropdownButton<int>(
+                              value: _year,
+                              underline: const SizedBox.shrink(),
+                              icon: const Icon(
+                                Icons.arrow_drop_down_rounded,
+                                size: 18,
+                                color: DDColors.textMuted,
+                              ),
+                              style: const TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w700,
+                                color: DDColors.text,
+                              ),
+                              items: [
+                                for (var y = _minYear; y <= _maxYear; y++)
+                                  DropdownMenuItem(
+                                    value: y,
+                                    child: Text(faDigits('$y')),
+                                  ),
+                              ],
+                              onChanged: (y) {
+                                if (y != null) _jumpTo(y, _month);
+                              },
+                            ),
                           ],
-                          onChanged: (y) {
-                            if (y != null) _jumpTo(y, _month);
-                          },
                         ),
-                      ],
+                      ),
                     ),
+                    _ArrowButton(
+                      icon: Icons.chevron_right_rounded,
+                      enabled: _canGoNext,
+                      onPressed: () => _shiftMonth(1),
                     ),
-                  ),
-                  _ArrowButton(
-                    icon: Icons.chevron_right_rounded,
-                    enabled: _canGoNext,
-                    onPressed: () => _shiftMonth(1),
-                  ),
-                ],
+                  ],
+                ),
               ),
-              ),
-            const SizedBox(height: 14),
-            // Weekday headings (Saturday first).
-            Row(
-              children: _dayHeadings
-                  .map((h) => Expanded(
+              const SizedBox(height: 14),
+              // Weekday headings (Saturday first).
+              Row(
+                children: _dayHeadings
+                    .map(
+                      (h) => Expanded(
                         child: Center(
                           child: Text(
                             h,
@@ -254,93 +261,94 @@ class _JalaliDatePickerDialogState extends State<_JalaliDatePickerDialog> {
                             ),
                           ),
                         ),
-                      ))
-                  .toList(),
-            ),
-            const SizedBox(height: 8),
-            // Day grid.
-            GridView.builder(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 7,
-                mainAxisSpacing: 6,
-                crossAxisSpacing: 6,
+                      ),
+                    )
+                    .toList(),
               ),
-              itemCount: leadingBlanks + monthLength,
-              itemBuilder: (context, index) {
-                if (index < leadingBlanks) {
-                  return const SizedBox.shrink();
-                }
-                final day = index - leadingBlanks + 1;
-                final selected = _selectedDay == day;
-                final isToday = todayIsThisMonth && today.day == day;
-                final candidate = JalaliDate(_year, _month, day);
-                final disabled = _isDisabled(candidate);
+              const SizedBox(height: 8),
+              // Day grid.
+              GridView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 7,
+                  mainAxisSpacing: 6,
+                  crossAxisSpacing: 6,
+                ),
+                itemCount: leadingBlanks + monthLength,
+                itemBuilder: (context, index) {
+                  if (index < leadingBlanks) {
+                    return const SizedBox.shrink();
+                  }
+                  final day = index - leadingBlanks + 1;
+                  final selected = _selectedDay == day;
+                  final isToday = todayIsThisMonth && today.day == day;
+                  final candidate = JalaliDate(_year, _month, day);
+                  final disabled = _isDisabled(candidate);
 
-                return GestureDetector(
-                  onTap: disabled
-                      ? null
-                      : () => setState(() => _selectedDay = day),
-                  child: Container(
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: selected
-                          ? DDColors.primary
-                          : isToday
-                              ? DDColors.primarySoft
-                              : Colors.transparent,
-                      borderRadius: BorderRadius.circular(8),
-                      border: isToday && !selected
-                          ? Border.all(color: DDColors.primary)
-                          : null,
-                    ),
-                    child: Text(
-                      faDigit(day),
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight:
-                            selected ? FontWeight.w700 : FontWeight.w500,
+                  return GestureDetector(
+                    onTap: disabled
+                        ? null
+                        : () => setState(() => _selectedDay = day),
+                    child: Container(
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
                         color: selected
-                            ? Colors.white
-                            : disabled
-                                ? DDColors.textMuted.withValues(alpha: 0.4)
-                                : DDColors.text,
+                            ? DDColors.primary
+                            : isToday
+                            ? DDColors.primarySoft
+                            : Colors.transparent,
+                        borderRadius: BorderRadius.circular(8),
+                        border: isToday && !selected
+                            ? Border.all(color: DDColors.primary)
+                            : null,
+                      ),
+                      child: Text(
+                        faDigit(day),
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: selected
+                              ? FontWeight.w700
+                              : FontWeight.w500,
+                          color: selected
+                              ? Colors.white
+                              : disabled
+                              ? DDColors.textMuted.withValues(alpha: 0.4)
+                              : DDColors.text,
+                        ),
                       ),
                     ),
+                  );
+                },
+              ),
+              const SizedBox(height: 16),
+              // Actions.
+              Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  TextButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    child: const Text(S.cancel),
                   ),
-                );
-              },
-            ),
-            const SizedBox(height: 16),
-            // Actions.
-            Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                TextButton(
-                  onPressed: () => Navigator.of(context).pop(),
-                  child: const Text(S.cancel),
-                ),
-                const SizedBox(width: 8),
-                ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: DDColors.primary,
-                    foregroundColor: Colors.white,
-                    elevation: 0,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8),
+                  const SizedBox(width: 8),
+                  ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: DDColors.primary,
+                      foregroundColor: Colors.white,
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8),
+                      ),
                     ),
+                    onPressed: _selectedDay == null
+                        ? null
+                        : () => Navigator.of(context)
+                              .pop(JalaliDate(_year, _month, _selectedDay!)),
+                    child: const Text(S.confirm),
                   ),
-                  onPressed: _selectedDay == null
-                      ? null
-                      : () => Navigator.of(context).pop(
-                            JalaliDate(_year, _month, _selectedDay!),
-                          ),
-                  child: const Text(S.confirm),
-                ),
-              ],
-            ),
-          ],
+                ],
+              ),
+            ],
           ),
         ),
       ),
@@ -362,7 +370,9 @@ class _ArrowButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: enabled ? DDColors.surfaceLavender : DDColors.surfaceLavender.withValues(alpha: 0.4),
+      color: enabled
+          ? DDColors.surfaceLavender
+          : DDColors.surfaceLavender.withValues(alpha: 0.4),
       borderRadius: BorderRadius.circular(10),
       child: InkWell(
         borderRadius: BorderRadius.circular(10),
@@ -372,7 +382,9 @@ class _ArrowButton extends StatelessWidget {
           child: Icon(
             icon,
             size: 20,
-            color: enabled ? DDColors.primary : DDColors.textMuted.withValues(alpha: 0.4),
+            color: enabled
+                ? DDColors.primary
+                : DDColors.textMuted.withValues(alpha: 0.4),
           ),
         ),
       ),
@@ -382,7 +394,7 @@ class _ArrowButton extends StatelessWidget {
 
 /// Time-of-day picker: a clean grid of 30-minute slots, matching the way
 /// a clinic schedules its day. Falls back to Material's picker for custom
-/// times via the "ساعت دیگر…" tile.
+/// times via the full-width "ساعت دیگر…" action under the grid.
 Future<TimeOfDay?> showSlotTimePicker(BuildContext context) {
   return showDialog<TimeOfDay>(
     context: context,
@@ -419,34 +431,42 @@ class _SlotTimePickerDialog extends StatelessWidget {
                 crossAxisSpacing: 8,
                 childAspectRatio: 2.1,
               ),
-              itemCount: _hours.length * 2 + 1,
+              itemCount: _hours.length * 2,
               itemBuilder: (context, index) {
-                // Last tile opens the Material picker for custom times.
-                if (index == _hours.length * 2) {
-                  return _SlotTile(
-                    label: S.otherTime,
-                    icon: Icons.add_rounded,
-                    onTap: () async {
-                      final navigator = Navigator.of(context);
-                      final picked = await showTimePicker(
-                        context: context,
-                        initialTime: const TimeOfDay(hour: 9, minute: 0),
-                      );
-                      if (picked != null) {
-                        navigator.pop(picked);
-                      }
-                    },
-                  );
-                }
                 final hour = _hours[index ~/ 2];
                 final minute = (index % 2) * 30;
                 return _SlotTile(
-                  label:
-                      faDigits('${_two(hour)}:${_two(minute)}'),
+                  label: faDigits('${_two(hour)}:${_two(minute)}'),
                   onTap: () =>
-                      Navigator.of(context).pop(TimeOfDay(hour: hour, minute: minute)),
+                      Navigator.of(context)
+                          .pop(TimeOfDay(hour: hour, minute: minute)),
                 );
               },
+            ),
+            const SizedBox(height: 8),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton.icon(
+                onPressed: () async {
+                  final navigator = Navigator.of(context);
+                  final picked = await showTimePicker(
+                    context: context,
+                    initialTime: const TimeOfDay(hour: 9, minute: 0),
+                  );
+                  if (picked != null) {
+                    navigator.pop(picked);
+                  }
+                },
+                icon: const Icon(Icons.add_rounded, size: 16),
+                label: const Text(S.otherTime),
+                style: TextButton.styleFrom(
+                  foregroundColor: DDColors.primaryDark,
+                  textStyle: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
             ),
           ],
         ),
@@ -458,10 +478,9 @@ class _SlotTimePickerDialog extends StatelessWidget {
 }
 
 class _SlotTile extends StatelessWidget {
-  const _SlotTile({required this.label, this.icon, required this.onTap});
+  const _SlotTile({required this.label, required this.onTap});
 
   final String label;
-  final IconData? icon;
   final VoidCallback onTap;
 
   @override
@@ -475,23 +494,15 @@ class _SlotTile extends StatelessWidget {
           borderRadius: BorderRadius.circular(10),
           border: Border.all(color: DDColors.border),
         ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            if (icon != null) ...[
-              Icon(icon, size: 14, color: DDColors.primary),
-              const SizedBox(width: 5),
-            ],
-            Text(
-              label,
-              style: const TextStyle(
-                fontSize: 12.5,
-                fontWeight: FontWeight.w600,
-                color: DDColors.text,
-              ),
-            ),
-          ],
+        child: Text(
+          label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(
+            fontSize: 12.5,
+            fontWeight: FontWeight.w600,
+            color: DDColors.text,
+          ),
         ),
       ),
     );

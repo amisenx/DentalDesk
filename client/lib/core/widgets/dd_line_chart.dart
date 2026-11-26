@@ -1,9 +1,12 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../l10n/strings.dart';
 import '../theme/dd_colors.dart';
 import '../utils/fa.dart';
 import '../utils/jalali.dart';
+import 'dd_widgets.dart';
 
 /// One month of a dashboard chart.
 class DDLineChartPoint {
@@ -23,25 +26,31 @@ class DDLineChartPoint {
   String get title => '$monthName ${faDigits('$jalaliYear')}';
 }
 
-/// A custom-painted monthly line chart in the apricot palette, built
-/// for RTL reading: the oldest month sits on the right, the current
-/// month on the left — the natural Persian timeline direction.
+/// How a monthly series is drawn.
 ///
-/// A smooth apricot polyline connects the months over a soft
-/// gradient fill; the current month's dot is emphasized. Hovering a
-/// month shows a tooltip with the exact value. When every month is
-/// zero the chart degrades to a quiet empty state.
-class DDLineChart extends StatelessWidget {
+/// Counts (new patients) use [column]: each month is a separate
+/// quantity, and bars compare them. Money uses [area]: the shape of
+/// the twelve months is a trend, not twelve unrelated totals.
+enum DDChartVariant { area, column }
+
+/// A monthly chart in the apricot palette, built for RTL reading: the
+/// oldest month sits on the right, the current month on the left.
+///
+/// Hovering a month shows the exact value. When every month is zero
+/// the chart degrades to a quiet empty state.
+class DDLineChart extends StatefulWidget {
   const DDLineChart({
     super.key,
     required this.points,
     required this.unit,
     this.money = false,
-    this.chartHeight = 150,
+    this.chartHeight = 168,
+    this.variant = DDChartVariant.area,
+    this.color,
+    this.seriesLabel,
   });
 
-  /// Months from oldest to newest. The last point is treated as the
-  /// current month.
+  /// Months from oldest to newest. The last point is the current month.
   final List<DDLineChartPoint> points;
 
   /// Persian unit of the measured value («بیمار» / «تومان»).
@@ -51,183 +60,502 @@ class DDLineChart extends StatelessWidget {
   final bool money;
 
   final double chartHeight;
+  final DDChartVariant variant;
+
+  /// Series color. Defaults to apricot. Pass [DDColors.accent] for counts.
+  final Color? color;
+
+  /// Short name drawn in the legend, next to the current-month key.
+  final String? seriesLabel;
 
   bool get _isEmpty => points.every((p) => p.value <= 0);
 
-  num get _maxValue {
-    num max = 0;
-    for (final p in points) {
-      if (p.value > max) max = p.value;
-    }
-    return max <= 0 ? 1 : max;
-  }
+  @override
+  State<DDLineChart> createState() => _DDLineChartState();
+}
+
+class _DDLineChartState extends State<DDLineChart> {
+  int? _hover;
+
+  Color get _color => widget.color ?? DDColors.primary;
 
   @override
   Widget build(BuildContext context) {
-    if (points.isEmpty) {
-      return _emptyState();
-    }
-
-    if (_isEmpty) {
+    if (widget.points.isEmpty || widget._isEmpty) {
       return SizedBox(
-        height: chartHeight + 26,
-        child: _emptyState(),
+        height: widget.chartHeight,
+        child: const Center(
+          child: Text(
+            S.emptyChart,
+            style: TextStyle(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w500,
+              color: DDColors.textMuted,
+            ),
+          ),
+        ),
       );
     }
 
-    return Directionality(
-      // The line area is laid out right-to-left so the timeline reads
-      // from the oldest month (right) to the newest month (left).
-      textDirection: TextDirection.rtl,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          SizedBox(
-            height: chartHeight,
-            child: CustomPaint(
-              painter: _LinePainter(
-                points: points,
-                maxValue: _maxValue,
-              ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  for (var i = 0; i < points.length; i++)
-                    Expanded(
-                      child: _LineSlice(
-                        message: _tooltip(points[i]),
+    final maxValue = _niceCeil(_maxOf(widget.points));
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (widget.seriesLabel != null) ...[
+          _Legend(color: _color, label: widget.seriesLabel!),
+          const SizedBox(height: 8),
+        ],
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final plotWidth = math.max(0.0, constraints.maxWidth - _axisWidth);
+            return Column(
+              children: [
+                SizedBox(
+                  height: widget.chartHeight,
+                  child: Row(
+                    textDirection: TextDirection.ltr,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      SizedBox(
+                        width: _axisWidth,
+                        child: _YAxis(
+                          maxValue: maxValue,
+                          height: widget.chartHeight,
+                          money: widget.money,
+                        ),
                       ),
-                    ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 6),
-          // Month labels — RTL row, first child rightmost.
-          Row(
-            children: [
-              for (final p in points)
-                Expanded(
-                  child: Tooltip(
-                    message: _tooltip(p),
-                    waitDuration: const Duration(milliseconds: 200),
-                    child: Text(
-                      p.monthName,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        fontSize: 9,
-                        fontWeight: FontWeight.w500,
-                        color: DDColors.textMuted,
+                      Expanded(
+                        child: _Plot(
+                          points: widget.points,
+                          maxValue: maxValue,
+                          color: _color,
+                          variant: widget.variant,
+                          hover: _hover,
+                          plotWidth: plotWidth,
+                          money: widget.money,
+                          unit: widget.unit,
+                          onHover: (i) {
+                            if (i == _hover) return;
+                            setState(() => _hover = i);
+                          },
+                        ),
                       ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Padding(
+                  padding: const EdgeInsets.only(left: _axisWidth),
+                  child: Directionality(
+                    textDirection: TextDirection.rtl,
+                    child: Row(
+                      children: [
+                        for (var i = 0; i < widget.points.length; i++)
+                          Expanded(
+                            child: Text(
+                              widget.points[i].monthName,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontSize: 10,
+                                fontWeight: i == widget.points.length - 1
+                                    ? FontWeight.w700
+                                    : FontWeight.w500,
+                                color: i == widget.points.length - 1
+                                    ? _color
+                                    : DDColors.textMuted,
+                              ),
+                            ),
+                          ),
+                      ],
                     ),
                   ),
                 ),
-            ],
+              ],
+            );
+          },
+        ),
+      ],
+    );
+  }
+}
+
+/// Title, one-line reading hint, and the chart. Same frame on every screen.
+class DDChartFrame extends StatelessWidget {
+  const DDChartFrame({
+    super.key,
+    required this.title,
+    this.hint,
+    required this.chart,
+  });
+
+  final String title;
+  final String? hint;
+  final Widget chart;
+
+  @override
+  Widget build(BuildContext context) {
+    return DDCard(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            title,
+            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
           ),
+          if (hint != null) ...[
+            const SizedBox(height: 2),
+            Text(
+              hint!,
+              style: const TextStyle(fontSize: 12, color: DDColors.textMuted),
+            ),
+          ],
+          const SizedBox(height: 12),
+          chart,
+        ],
+      ),
+    );
+  }
+}
+
+class _Legend extends StatelessWidget {
+  const _Legend({required this.color, required this.label});
+
+  final Color color;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        _swatch(color, filled: true),
+        const SizedBox(width: 6),
+        Text(
+          label,
+          style: const TextStyle(
+            fontSize: 11.5,
+            fontWeight: FontWeight.w600,
+            color: DDColors.textMuted,
+          ),
+        ),
+        const SizedBox(width: 14),
+        _swatch(color, filled: false),
+        const SizedBox(width: 6),
+        Text(
+          S.currentMonthMark,
+          style: TextStyle(
+            fontSize: 11.5,
+            fontWeight: FontWeight.w700,
+            color: color,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _swatch(Color color, {required bool filled}) {
+    return Container(
+      width: 8,
+      height: 8,
+      decoration: BoxDecoration(
+        color: filled ? color.withValues(alpha: 0.55) : color,
+        borderRadius: BorderRadius.circular(2),
+      ),
+    );
+  }
+}
+
+class _YAxis extends StatelessWidget {
+  const _YAxis({
+    required this.maxValue,
+    required this.height,
+    required this.money,
+  });
+
+  final double maxValue;
+  final double height;
+  final bool money;
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      children: [
+        for (final tick in const [1.0, 0.5, 0.0])
+          Positioned(
+            top: _chartY(maxValue * tick, maxValue, height) - 7,
+            left: 0,
+            right: 8,
+            child: Text(
+              _axisLabel(maxValue * tick, money),
+              textAlign: TextAlign.right,
+              style: const TextStyle(
+                fontSize: 10,
+                fontWeight: FontWeight.w500,
+                color: DDColors.textMuted,
+                height: 1,
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _Plot extends StatelessWidget {
+  const _Plot({
+    required this.points,
+    required this.maxValue,
+    required this.color,
+    required this.variant,
+    required this.hover,
+    required this.plotWidth,
+    required this.money,
+    required this.unit,
+    required this.onHover,
+  });
+
+  final List<DDLineChartPoint> points;
+  final double maxValue;
+  final Color color;
+  final DDChartVariant variant;
+  final int? hover;
+  final double plotWidth;
+  final bool money;
+  final String unit;
+  final ValueChanged<int?> onHover;
+
+  @override
+  Widget build(BuildContext context) {
+    final n = points.length;
+    return MouseRegion(
+      onHover: (event) {
+        if (n == 0 || plotWidth <= 0) return;
+        final col = plotWidth / n;
+        final fromRight = plotWidth - event.localPosition.dx;
+        final index = (fromRight / col).floor().clamp(0, n - 1);
+        onHover(index);
+      },
+      onExit: (_) => onHover(null),
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Positioned.fill(
+            child: CustomPaint(
+              painter: _ChartPainter(
+                points: points,
+                maxValue: maxValue,
+                color: color,
+                variant: variant,
+                hover: hover,
+              ),
+            ),
+          ),
+          if (hover != null) _tooltip(hover!),
         ],
       ),
     );
   }
 
-  String _tooltip(DDLineChartPoint p) {
+  Widget _tooltip(int index) {
+    final point = points[index];
     final value = money
-        ? faMoney(p.value)
-        : '${faDigits('${p.value}')} $unit';
-    return '${p.title} — $value';
-  }
-
-  Widget _emptyState() {
-    return const Center(
-      child: Text(
-        S.emptyChart,
-        style: TextStyle(
-          fontSize: 12.5,
-          fontWeight: FontWeight.w500,
-          color: DDColors.textMuted,
+        ? faMoney(point.value)
+        : '${faDigits('${point.value}')} $unit';
+    final col = plotWidth / points.length;
+    final center = plotWidth - (index + 0.5) * col;
+    const tipWidth = 156.0;
+    final left = (center - tipWidth / 2)
+        .clamp(0.0, math.max(0.0, plotWidth - tipWidth))
+        .toDouble();
+    return Positioned(
+      left: left,
+      top: 4,
+      width: tipWidth,
+      child: IgnorePointer(
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: DDColors.text,
+            borderRadius: BorderRadius.circular(8),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x33000000),
+                blurRadius: 10,
+                offset: Offset(0, 3),
+              ),
+            ],
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  point.title,
+                  style: const TextStyle(
+                    color: Colors.white70,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  value,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );
   }
 }
 
-/// The interactive slice of one month: covers the full column width,
-/// shows the value tooltip on hover and a soft apricot wash under the
-/// pointer.
-class _LineSlice extends StatefulWidget {
-  const _LineSlice({required this.message});
+const double _axisWidth = 52;
+const double _topPad = 28;
+const double _bottomPad = 8;
 
-  final String message;
-
-  @override
-  State<_LineSlice> createState() => _LineSliceState();
+double _chartY(double value, double max, double height) {
+  final plotH = height - _topPad - _bottomPad;
+  final t = max <= 0 ? 0.0 : (value / max).clamp(0.0, 1.0);
+  return _topPad + (1 - t) * plotH;
 }
 
-class _LineSliceState extends State<_LineSlice> {
-  bool _hovered = false;
-
-  @override
-  Widget build(BuildContext context) {
-    return MouseRegion(
-      cursor: SystemMouseCursors.basic,
-      onEnter: (_) => setState(() => _hovered = true),
-      onExit: (_) => setState(() => _hovered = false),
-      child: Tooltip(
-        message: widget.message,
-        waitDuration: const Duration(milliseconds: 200),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 120),
-          color: _hovered
-              ? DDColors.primarySoft.withValues(alpha: 0.45)
-              : Colors.transparent,
-        ),
-      ),
-    );
+double _maxOf(List<DDLineChartPoint> points) {
+  num max = 0;
+  for (final p in points) {
+    if (p.value > max) max = p.value;
   }
+  return max <= 0 ? 1 : max.toDouble();
 }
 
-/// Paints the line: one dot per month (RTL — index 0 at the right
-/// edge, the current month at the left), connected by a smooth apricot
-/// polyline over a soft gradient fill. A thin baseline runs under the
-/// plot.
-class _LinePainter extends CustomPainter {
-  const _LinePainter({
+/// Ceil to a 1/2/5 × 10ⁿ tick so the axis ends on a readable number.
+double _niceCeil(num raw) {
+  final value = raw.toDouble();
+  if (value <= 0) return 1;
+  final exp = math.pow(10, (math.log(value) / math.ln10).floor()).toDouble();
+  final fraction = value / exp;
+  final niceFraction = fraction <= 1
+      ? 1.0
+      : fraction <= 2
+      ? 2.0
+      : fraction <= 5
+      ? 5.0
+      : 10.0;
+  return niceFraction * exp;
+}
+
+String _axisLabel(double value, bool money) {
+  if (value.abs() < 0.001) return faDigits('0');
+  if (money || value >= 10000) return faCompact(value);
+  if ((value - value.roundToDouble()).abs() < 0.01) {
+    return faDigit(value.round());
+  }
+  return faDigits(value.toStringAsFixed(1));
+}
+
+class _ChartPainter extends CustomPainter {
+  const _ChartPainter({
     required this.points,
     required this.maxValue,
+    required this.color,
+    required this.variant,
+    required this.hover,
   });
 
   final List<DDLineChartPoint> points;
-  final num maxValue;
-
-  static const double _dotRadius = 3;
-  static const double _headroom = 12;
+  final double maxValue;
+  final Color color;
+  final DDChartVariant variant;
+  final int? hover;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final baseline = size.height - 1;
-    final plotHeight = size.height - _headroom;
-    final columnWidth = size.width / points.length;
+    final baseline = _chartY(0, maxValue, size.height);
+    final column = size.width / points.length;
 
-    // RTL: index 0 (oldest) is the right-most column center.
-    Offset centerOf(int i) => Offset(
-          size.width - (i + 0.5) * columnWidth,
-          baseline - (points[i].value / maxValue) * plotHeight,
+    final grid = Paint()
+      ..color = DDColors.border
+      ..strokeWidth = 1;
+    for (final tick in const [1.0, 0.5, 0.0]) {
+      final y = _chartY(maxValue * tick, maxValue, size.height);
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), grid);
+    }
+
+    Offset centerOf(int i) {
+      final x = size.width - (i + 0.5) * column;
+      final y = _chartY(points[i].value.toDouble(), maxValue, size.height);
+      return Offset(x, y);
+    }
+
+    if (hover != null && hover! >= 0 && hover! < points.length) {
+      final x = size.width - (hover! + 0.5) * column;
+      final rect = Rect.fromCenter(
+        center: Offset(x, size.height / 2),
+        width: column,
+        height: size.height,
+      );
+      canvas.drawRect(rect, Paint()..color = color.withValues(alpha: 0.07));
+    }
+
+    if (variant == DDChartVariant.column) {
+      _paintColumns(canvas, size, baseline, column);
+    } else {
+      _paintArea(canvas, size, baseline, centerOf);
+    }
+  }
+
+  void _paintColumns(Canvas canvas, Size size, double baseline, double column) {
+    final barWidth = math.min(18.0, column * 0.46);
+    for (var i = 0; i < points.length; i++) {
+      final x = size.width - (i + 0.5) * column;
+      final y = _chartY(points[i].value.toDouble(), maxValue, size.height);
+      final current = i == points.length - 1;
+      final hot = i == hover || current;
+      final paint = Paint()
+        ..color = points[i].value <= 0
+            ? DDColors.border
+            : color.withValues(alpha: hot ? 1 : 0.45);
+      if (points[i].value <= 0) {
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+            Rect.fromCenter(
+              center: Offset(x, baseline - 1),
+              width: barWidth,
+              height: 2,
+            ),
+            const Radius.circular(1),
+          ),
+          paint,
         );
+        continue;
+      }
+      canvas.drawRRect(
+        RRect.fromRectAndCorners(
+          Rect.fromLTRB(x - barWidth / 2, y, x + barWidth / 2, baseline),
+          topLeft: const Radius.circular(3),
+          topRight: const Radius.circular(3),
+        ),
+        paint,
+      );
+    }
+  }
 
-    final centers = [
-      for (var i = 0; i < points.length; i++) centerOf(i),
-    ];
-
-    // Hairline baseline.
-    canvas.drawLine(
-      Offset(0, baseline),
-      Offset(size.width, baseline),
-      Paint()..color = DDColors.border,
-    );
-
-    // Soft apricot fill under the polyline, fading towards the
-    // baseline.
+  void _paintArea(
+    Canvas canvas,
+    Size size,
+    double baseline,
+    Offset Function(int i) centerOf,
+  ) {
+    final centers = [for (var i = 0; i < points.length; i++) centerOf(i)];
     if (centers.length >= 2) {
       final fill = Path()
         ..moveTo(centers.first.dx, baseline)
@@ -241,86 +569,51 @@ class _LinePainter extends CustomPainter {
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
             colors: [
-              DDColors.primary.withValues(alpha: 0.16),
-              DDColors.primary.withValues(alpha: 0.02),
+              color.withValues(alpha: 0.22),
+              color.withValues(alpha: 0.02),
             ],
           ).createShader(Rect.fromLTWH(0, 0, size.width, size.height)),
       );
-    }
-
-    // The connecting polyline.
-    if (centers.length >= 2) {
-      final line = Path()..addPolygon(centers, false);
       canvas.drawPath(
-        line,
+        Path()..addPolygon(centers, false),
         Paint()
-          ..color = DDColors.primary
+          ..color = color
           ..style = PaintingStyle.stroke
-          ..strokeWidth = 2.2
+          ..strokeWidth = 2
           ..strokeCap = StrokeCap.round
           ..strokeJoin = StrokeJoin.round,
       );
     }
 
     for (var i = 0; i < points.length; i++) {
-      final point = points[i];
       final center = centers[i];
-      final isCurrent = i == points.length - 1;
-
-      if (point.value <= 0) {
-        // Quiet ghost dot on zero months so the timeline stays legible.
-        canvas.drawCircle(
-          center,
-          _dotRadius - 0.5,
-          Paint()..color = DDColors.border,
-        );
+      final current = i == points.length - 1;
+      final hot = i == hover;
+      if (!current && !hot && points[i].value <= 0) {
+        canvas.drawCircle(center, 2, Paint()..color = DDColors.border);
         continue;
       }
-
-      if (isCurrent) {
-        // Soft halo under the current month's dot.
+      if (current || hot) {
         canvas.drawCircle(
           center,
-          _dotRadius + 3,
-          Paint()..color = DDColors.primary.withValues(alpha: 0.18),
+          hot ? 6 : 5,
+          Paint()..color = color.withValues(alpha: 0.18),
         );
       }
-
       canvas.drawCircle(
         center,
-        _dotRadius,
-        Paint()..color = DDColors.primary,
-      );
-
-      // The exact value sits above every non-zero dot.
-      final label = faDigits('${point.value}');
-      final painter = TextPainter(
-        text: TextSpan(
-          text: label,
-          style: TextStyle(
-            fontSize: 8.5,
-            fontWeight: FontWeight.w600,
-            color: isCurrent ? DDColors.primaryDark : DDColors.textMuted,
-          ),
-        ),
-        textDirection: TextDirection.rtl,
-      )..layout(maxWidth: columnWidth);
-
-      final labelY = (center.dy - painter.height - _dotRadius - 2)
-          .clamp(0.0, baseline - painter.height);
-
-      painter.paint(
-        canvas,
-        Offset(
-          center.dx - painter.width / 2,
-          labelY,
-        ),
+        current || hot ? 3.2 : 2.4,
+        Paint()..color = points[i].value <= 0 ? DDColors.border : color,
       );
     }
   }
 
   @override
-  bool shouldRepaint(_LinePainter oldDelegate) {
-    return oldDelegate.points != points || oldDelegate.maxValue != maxValue;
+  bool shouldRepaint(_ChartPainter oldDelegate) {
+    return oldDelegate.points != points ||
+        oldDelegate.maxValue != maxValue ||
+        oldDelegate.color != color ||
+        oldDelegate.variant != variant ||
+        oldDelegate.hover != hover;
   }
 }

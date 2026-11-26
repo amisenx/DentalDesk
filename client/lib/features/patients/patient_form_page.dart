@@ -229,12 +229,8 @@ class _PatientFormPageState extends State<PatientFormPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: DDColors.background,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        title: Text(_isEdit ? S.editPatient : S.registerPatient,
-            style: const TextStyle(fontSize: 16)),
-        leading: BackButton(color: DDColors.text),
+      appBar: DDAppBar(
+        title: Text(_isEdit ? S.editPatient : S.registerPatient),
       ),
       body: Center(
         child: ConstrainedBox(
@@ -242,7 +238,7 @@ class _PatientFormPageState extends State<PatientFormPage> {
           child: Form(
             key: _formKey,
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(26, 8, 26, 40),
+              padding: const EdgeInsetsDirectional.fromSTEB(28, 16, 28, 40),
               children: [
                 DDFormSection(
                   title: S.personalInfo,

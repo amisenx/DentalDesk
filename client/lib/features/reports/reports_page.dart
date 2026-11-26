@@ -4,6 +4,7 @@ import '../../core/api/models.dart';
 import '../../core/context_ext.dart';
 import '../../core/l10n/strings.dart';
 import '../../core/theme/dd_colors.dart';
+import '../../core/theme/dd_theme.dart';
 import '../../core/utils/fa.dart';
 import '../../core/utils/open_bytes.dart' show saveBytesWithDialog;
 import '../../core/widgets/dd_widgets.dart';
@@ -41,16 +42,21 @@ class _ReportsPageState extends State<ReportsPage> {
 
   Future<void> _loadPatients() async {
     try {
-      final page = await context.api
-          .listPatients(context.baseUrl, page: 0, size: 200);
+      final page = await context.api.listPatients(
+        context.baseUrl,
+        page: 0,
+        size: 200,
+      );
       if (mounted) setState(() => _patients = page.content);
     } catch (_) {}
   }
 
   Future<void> _loadSessions(Patient patient) async {
     try {
-      final sessions =
-          await context.api.patientSessions(context.baseUrl, patient.id);
+      final sessions = await context.api.patientSessions(
+        context.baseUrl,
+        patient.id,
+      );
       if (mounted) {
         setState(() {
           _sessions = sessions;
@@ -105,141 +111,142 @@ class _ReportsPageState extends State<ReportsPage> {
     }
   }
 
+  ButtonStyle get _downloadStyle => DDButtons.primary(height: 40);
+
+  Widget _busyIcon(bool busy) {
+    if (!busy) return const Icon(Icons.download_rounded, size: 17);
+    return const SizedBox(
+      width: 16,
+      height: 16,
+      child: CircularProgressIndicator(strokeWidth: 2),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(26, 26, 12, 26),
-      child: ListView(
+    final recordCard = _ReportCard(
+      title: S.patientRecordReport,
+      description: S.patientRecordReportDesc,
+      icon: Icons.folder_shared_rounded,
+      busy: _busyRecord,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const PageHeader(title: S.reportsTitle, subtitle: S.appTagline),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // ---- Patient record report ---------------------------------
-              Expanded(
-                child: _ReportCard(
-                  title: S.patientRecordReport,
-                  description: S.patientRecordReportDesc,
-                  icon: Icons.folder_shared_rounded,
-                  busy: _busyRecord,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      _patientDropdown(
-                        value: _recordPatient,
-                        hint: S.selectPatient,
-                        onChanged: (p) =>
-                            setState(() => _recordPatient = p),
-                      ),
-                      const SizedBox(height: 14),
-                      ElevatedButton.icon(
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: DDColors.primary,
-                          foregroundColor: Colors.white,
-                          elevation: 0,
-                          padding: const EdgeInsets.symmetric(vertical: 12),
-                          shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12)),
-                        ),
-                        onPressed: _busyRecord || _recordPatient == null
-                            ? null
-                            : () => _download(
-                                  () => context.api.patientRecordReport(
-                                      context.baseUrl, _recordPatient!.id),
-                                  'گزارش-پرونده-${_recordNumber(_recordPatient!)}.pdf',
-                                  'record',
-                                ),
-                        icon: _busyRecord
-                            ? const SizedBox(
-                                width: 16,
-                                height: 16,
-                                child:
-                                    CircularProgressIndicator(strokeWidth: 2),
-                              )
-                            : const Icon(Icons.download_rounded, size: 17),
-                        label: const Text(S.downloadReport),
-                      ),
-                    ],
+          _patientDropdown(
+            value: _recordPatient,
+            hint: S.selectPatient,
+            onChanged: (p) => setState(() => _recordPatient = p),
+          ),
+          const SizedBox(height: 14),
+          ElevatedButton.icon(
+            style: _downloadStyle,
+            onPressed: _busyRecord || _recordPatient == null
+                ? null
+                : () => _download(
+                    () => context.api.patientRecordReport(
+                      context.baseUrl,
+                      _recordPatient!.id,
+                    ),
+                    'گزارش-پرونده-${_recordNumber(_recordPatient!)}.pdf',
+                    'record',
                   ),
-                ),
-              ),
-              const SizedBox(width: 14),
-              // ---- Session report ----------------------------------------
-              Expanded(
-                child: _ReportCard(
-                  title: S.sessionReport,
-                  description: S.sessionReportDesc,
-                  icon: Icons.description_rounded,
-                  busy: _busySession,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      _patientDropdown(
-                        value: _sessionPatient,
-                        hint: S.selectPatient,
-                        onChanged: (p) {
-                          setState(() {
-                            _sessionPatient = p;
-                            _sessions = null;
-                            _selectedSession = null;
-                          });
-                          if (p != null) _loadSessions(p);
-                        },
-                      ),
-                      if (_sessionPatient != null && _sessions != null) ...[
-                        const SizedBox(height: 10),
-                        DropdownButtonFormField<TreatmentSession>(
-                          items: _sessions!
-                              .map((s) => DropdownMenuItem(
-                                    value: s,
-                                    child: Text(
-                                      '${S.sessionNumber} ${faDigit(s.sessionNumber ?? 0)} — ${faDate(s.treatmentDate)} ${faTime(s.treatmentDate)}',
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
-                                  ))
-                              .toList(),
-                          onChanged: (s) =>
-                              setState(() => _selectedSession = s),
-                          decoration:
-                              InputDecoration(hintText: S.selectSession),
-                        ),
-                      ],
-                      const SizedBox(height: 14),
-                      ElevatedButton.icon(
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: DDColors.primary,
-                          foregroundColor: Colors.white,
-                          elevation: 0,
-                          padding: const EdgeInsets.symmetric(vertical: 12),
-                          shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12)),
-                        ),
-                        onPressed: _busySession || _selectedSession == null
-                            ? null
-                            : () => _download(
-                                  () => context.api.sessionReport(
-                                      context.baseUrl, _selectedSession!.id),
-                                  'گزارش-جلسه-${faDigit(_selectedSession!.sessionNumber ?? 0)}-${_recordNumber(_sessionPatient!)}.pdf',
-                                  'session',
-                                ),
-                        icon: _busySession
-                            ? const SizedBox(
-                                width: 16,
-                                height: 16,
-                                child:
-                                    CircularProgressIndicator(strokeWidth: 2),
-                              )
-                            : const Icon(Icons.download_rounded, size: 17),
-                        label: const Text(S.downloadReport),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
+            icon: _busyIcon(_busyRecord),
+            label: const Text(S.downloadReport),
           ),
         ],
       ),
+    );
+    final sessionCard = _ReportCard(
+      title: S.sessionReport,
+      description: S.sessionReportDesc,
+      icon: Icons.description_rounded,
+      busy: _busySession,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _patientDropdown(
+            value: _sessionPatient,
+            hint: S.selectPatient,
+            onChanged: (p) {
+              setState(() {
+                _sessionPatient = p;
+                _sessions = null;
+                _selectedSession = null;
+              });
+              if (p != null) _loadSessions(p);
+            },
+          ),
+          if (_sessionPatient != null && _sessions != null) ...[
+            const SizedBox(height: 10),
+            DropdownButtonFormField<TreatmentSession>(
+              items: _sessions!
+                  .map(
+                    (s) => DropdownMenuItem(
+                      value: s,
+                      child: Text(
+                        '${S.sessionNumber} ${faDigit(s.sessionNumber ?? 0)} — ${faDate(s.treatmentDate)} ${faTime(s.treatmentDate)}',
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  )
+                  .toList(),
+              onChanged: (s) => setState(() => _selectedSession = s),
+              decoration: const InputDecoration(hintText: S.selectSession),
+            ),
+          ],
+          const SizedBox(height: 14),
+          ElevatedButton.icon(
+            style: _downloadStyle,
+            onPressed: _busySession || _selectedSession == null
+                ? null
+                : () => _download(
+                    () => context.api.sessionReport(
+                      context.baseUrl,
+                      _selectedSession!.id,
+                    ),
+                    'گزارش-جلسه-${faDigit(_selectedSession!.sessionNumber ?? 0)}-${_recordNumber(_sessionPatient!)}.pdf',
+                    'session',
+                  ),
+            icon: _busyIcon(_busySession),
+            label: const Text(S.downloadReport),
+          ),
+        ],
+      ),
+    );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const DDToolbar(title: S.reportsTitle, subtitle: S.reportsSubtitle),
+        Expanded(
+          child: ListView(
+            padding: DDInsets.page,
+            children: [
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  if (constraints.maxWidth < 860) {
+                    return Column(
+                      children: [
+                        recordCard,
+                        const SizedBox(height: 14),
+                        sessionCard,
+                      ],
+                    );
+                  }
+                  return Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(child: recordCard),
+                      const SizedBox(width: 14),
+                      Expanded(child: sessionCard),
+                    ],
+                  );
+                },
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 
@@ -257,11 +264,15 @@ class _ReportsPageState extends State<ReportsPage> {
     return DropdownButtonFormField<Patient>(
       initialValue: value,
       items: _patients!
-          .map((p) => DropdownMenuItem(
-                value: p,
-                child: Text('${p.displayName} — ${faDigits(p.mobileNumber ?? '')}',
-                    overflow: TextOverflow.ellipsis),
-              ))
+          .map(
+            (p) => DropdownMenuItem(
+              value: p,
+              child: Text(
+                '${p.displayName} — ${faDigits(p.mobileNumber ?? '')}',
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          )
           .toList(),
       onChanged: onChanged,
       decoration: InputDecoration(hintText: hint),
@@ -308,7 +319,9 @@ class _ReportCard extends StatelessWidget {
                 child: Text(
                   title,
                   style: const TextStyle(
-                      fontSize: 14, fontWeight: FontWeight.w700),
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
             ],
@@ -317,7 +330,10 @@ class _ReportCard extends StatelessWidget {
           Text(
             description,
             style: const TextStyle(
-                fontSize: 12, color: DDColors.textMuted, height: 1.6),
+              fontSize: 12,
+              color: DDColors.textMuted,
+              height: 1.6,
+            ),
           ),
           const SizedBox(height: 14),
           child,

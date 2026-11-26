@@ -6,6 +6,7 @@ import '../../core/api/models.dart';
 import '../../core/context_ext.dart';
 import '../../core/l10n/strings.dart';
 import '../../core/theme/dd_colors.dart';
+import '../../core/theme/dd_theme.dart';
 import '../../core/utils/fa.dart';
 import '../../core/widgets/dd_widgets.dart';
 import 'patient_detail_page.dart';
@@ -109,162 +110,173 @@ class _PatientsPageState extends State<PatientsPage> {
   }
 
   void _openForm() async {
-    await Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => const PatientFormPage()),
-    );
+    await Navigator.of(context)
+        .push(MaterialPageRoute(builder: (_) => const PatientFormPage()));
     _reload();
   }
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(26, 26, 12, 26),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          PageHeader(
-            title: S.patientsTitle,
-            subtitle: '${S.appTagline} — ${S.navPatients}',
-            trailing: SizedBox(
-              width: 160,
-              child: ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: DDColors.primary,
-                  foregroundColor: Colors.white,
-                  elevation: 0,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                ),
-                onPressed: _openForm,
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    const Icon(Icons.add_rounded, size: 17),
-                    const SizedBox(width: 6),
-                    Text(S.registerPatient, style: const TextStyle(fontSize: 13)),
-                  ],
-                ),
-              ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        DDToolbar(
+          title: S.patientsTitle,
+          subtitle: S.patientsSubtitle,
+          actions: [
+            ElevatedButton.icon(
+              style: DDButtons.primary(height: 34),
+              onPressed: _openForm,
+              icon: const Icon(Icons.add_rounded, size: 17),
+              label: const Text(S.registerPatient),
             ),
-          ),
-          // Search row: one live box searching every field at once,
-          // plus the debtors filter.
-          Row(
-            children: [
-              Expanded(
-                child: TextField(
-                  controller: _search,
-                  onChanged: _onSearchChanged,
-                  decoration: InputDecoration(
-                    prefixIcon: const Icon(Icons.search_rounded,
-                        color: DDColors.textMuted),
-                    hintText: S.searchPatients,
-                    suffixIcon: _search.text.isEmpty
-                        ? null
-                        : IconButton(
-                            icon: const Icon(Icons.close_rounded, size: 17),
-                            onPressed: _clearSearch,
-                          ),
+          ],
+        ),
+        Expanded(
+          child: Padding(
+            padding: DDInsets.page,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // Search row: one live box searching every field at once,
+                // plus the debtors filter.
+                DDCard(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
                   ),
-                ),
-              ),
-              const SizedBox(width: 12),
-              FilterChip(
-                selected: _debtorsOnly,
-                onSelected: _setDebtorsOnly,
-                avatar: Icon(
-                  Icons.account_balance_wallet_rounded,
-                  size: 15,
-                  color: _debtorsOnly ? DDColors.error : DDColors.textMuted,
-                ),
-                label: Text(
-                  S.debtorsOnly,
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    color: _debtorsOnly ? DDColors.error : DDColors.textMuted,
-                  ),
-                ),
-                backgroundColor: DDColors.surface,
-                side: const BorderSide(color: DDColors.border),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                showCheckmark: false,
-              ),
-            ],
-          ),
-          const SizedBox(height: 18),
-          Expanded(
-            child: _debtorsOnly
-                ? _DebtorsView(
-                    future: _debtFuture,
-                    query: _keyword,
-                    onRetry: _reload,
-                  )
-                : ApiBody(
-                    future: _future,
-                    onRetry: _reload,
-                    isEmpty: (data) => data.content.isEmpty,
-                    emptyIcon: Icons.person_search_rounded,
-                    emptyMessage: S.noPatients,
-                    builder: (context, data) {
-                      return Column(
-                        children: [
-                          Expanded(
-                            child: ListView.builder(
-                              itemCount: data.content.length,
-                              itemBuilder: (context, i) {
-                                final p = data.content[i];
-                                return Padding(
-                                  padding: const EdgeInsets.only(bottom: 12),
-                                  child: _PatientCard(patient: p),
-                                );
-                              },
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: _search,
+                          onChanged: _onSearchChanged,
+                          decoration: InputDecoration(
+                            prefixIcon: const Icon(
+                              Icons.search_rounded,
+                              color: DDColors.textMuted,
                             ),
+                            hintText: S.searchPatients,
+                            suffixIcon: _search.text.isEmpty
+                                ? null
+                                : IconButton(
+                                    icon: const Icon(
+                                      Icons.close_rounded,
+                                      size: 17,
+                                    ),
+                                    onPressed: _clearSearch,
+                                  ),
                           ),
-                          if (data.totalPages > 1)
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      FilterChip(
+                        selected: _debtorsOnly,
+                        onSelected: _setDebtorsOnly,
+                        avatar: Icon(
+                          Icons.account_balance_wallet_rounded,
+                          size: 15,
+                          color: _debtorsOnly
+                              ? DDColors.error
+                              : DDColors.textMuted,
+                        ),
+                        label: Text(
+                          S.debtorsOnly,
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: _debtorsOnly
+                                ? DDColors.error
+                                : DDColors.textMuted,
+                          ),
+                        ),
+                        backgroundColor: DDColors.surface,
+                        side: const BorderSide(color: DDColors.border),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        showCheckmark: false,
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 18),
+                Expanded(
+                  child: _debtorsOnly
+                      ? _DebtorsView(
+                          future: _debtFuture,
+                          query: _keyword,
+                          onRetry: _reload,
+                        )
+                      : ApiBody(
+                          future: _future,
+                          onRetry: _reload,
+                          isEmpty: (data) => data.content.isEmpty,
+                          emptyIcon: Icons.person_search_rounded,
+                          emptyMessage: S.noPatients,
+                          builder: (context, data) {
+                            return Column(
                               children: [
-                                TextButton(
-                                  onPressed: _page == 0
-                                      ? null
-                                      : () {
-                                          _page--;
-                                          _reload();
-                                        },
-                                  child: const Text('قبلی'),
-                                ),
-                                Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 12),
-                                  child: Text(
-                                    'صفحه ${faDigit(_page + 1)} از ${faDigit(data.totalPages)}',
-                                    style: const TextStyle(
-                                        color: DDColors.textMuted,
-                                        fontSize: 12.5),
+                                Expanded(
+                                  child: ListView.builder(
+                                    itemCount: data.content.length,
+                                    itemBuilder: (context, i) {
+                                      final p = data.content[i];
+                                      return Padding(
+                                        padding: const EdgeInsets.only(
+                                          bottom: 12,
+                                        ),
+                                        child: _PatientCard(patient: p),
+                                      );
+                                    },
                                   ),
                                 ),
-                                TextButton(
-                                  onPressed: _page >= data.totalPages - 1
-                                      ? null
-                                      : () {
-                                          _page++;
-                                          _reload();
-                                        },
-                                  child: const Text('بعدی'),
-                                ),
+                                if (data.totalPages > 1)
+                                  Row(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      TextButton(
+                                        onPressed: _page == 0
+                                            ? null
+                                            : () {
+                                                _page--;
+                                                _reload();
+                                              },
+                                        child: const Text('قبلی'),
+                                      ),
+                                      Padding(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 12,
+                                        ),
+                                        child: Text(
+                                          'صفحه ${faDigit(_page + 1)} از ${faDigit(data.totalPages)}',
+                                          style: const TextStyle(
+                                            color: DDColors.textMuted,
+                                            fontSize: 12.5,
+                                          ),
+                                        ),
+                                      ),
+                                      TextButton(
+                                        onPressed: _page >= data.totalPages - 1
+                                            ? null
+                                            : () {
+                                                _page++;
+                                                _reload();
+                                              },
+                                        child: const Text('بعدی'),
+                                      ),
+                                    ],
+                                  ),
                               ],
-                            ),
-                        ],
-                      );
-                    },
-                  ),
+                            );
+                          },
+                        ),
+                ),
+              ],
+            ),
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
@@ -284,9 +296,7 @@ class _PatientCard extends StatelessWidget {
       onTap: () async {
         final nav = Navigator.of(context);
         await nav.push(
-          MaterialPageRoute(
-            builder: (_) => PatientDetailPage(patientId: p.id),
-          ),
+          MaterialPageRoute(builder: (_) => PatientDetailPage(patientId: p.id)),
         );
       },
       child: Row(
@@ -372,15 +382,17 @@ class _DebtorsView extends StatelessWidget {
               child: DDCard(
                 radius: 10,
                 padding: const EdgeInsets.symmetric(
-                    horizontal: 16, vertical: 13),
+                  horizontal: 16,
+                  vertical: 13,
+                ),
                 onTap: e.patientId == null
                     ? null
                     : () => Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) =>
-                                PatientDetailPage(patientId: e.patientId!),
-                          ),
+                        MaterialPageRoute(
+                          builder: (_) =>
+                              PatientDetailPage(patientId: e.patientId!),
                         ),
+                      ),
                 child: Row(
                   children: [
                     AvatarBubble(name: e.patientFullName ?? S.none),
@@ -429,9 +441,11 @@ class _DebtorsView extends StatelessWidget {
     // user types them (REC-000001 / rec-000001 / REC-۰۰۰۰۰۱).
     final q = enDigits(query).toLowerCase();
     return report.entries
-        .where((e) =>
-            (e.patientFullName ?? '').toLowerCase().contains(q) ||
-            (e.recordNumber ?? '').toLowerCase().contains(q))
+        .where(
+          (e) =>
+              (e.patientFullName ?? '').toLowerCase().contains(q) ||
+              (e.recordNumber ?? '').toLowerCase().contains(q),
+        )
         .toList();
   }
 }

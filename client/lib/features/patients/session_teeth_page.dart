@@ -384,13 +384,9 @@ class _SessionTeethPageState extends State<SessionTeethPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: DDColors.background,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        leading: BackButton(color: DDColors.text),
+      appBar: DDAppBar(
         title: Text(
           '${S.teethAndImages} — ${S.sessionNumber} ${faDigit(widget.session.sessionNumber ?? 0)}',
-          style: const TextStyle(fontSize: 15.5),
         ),
       ),
       body: FutureBuilder<TreatmentSession>(
@@ -411,7 +407,7 @@ class _SessionTeethPageState extends State<SessionTeethPage> {
           }
           final session = snapshot.data!;
           return ListView(
-            padding: const EdgeInsets.fromLTRB(26, 4, 26, 40),
+            padding: const EdgeInsetsDirectional.fromSTEB(28, 16, 28, 40),
             children: [
               // Session summary strip
               DDCard(

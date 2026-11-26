@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
 import 'core/l10n/strings.dart';
+import 'core/navigation.dart';
 import 'core/theme/dd_colors.dart';
-import 'core/utils/fa.dart';
 import 'features/dashboard/dashboard_page.dart';
 import 'features/finance/finance_page.dart';
 import 'features/patients/patients_page.dart';
@@ -10,9 +10,8 @@ import 'features/reports/reports_page.dart';
 import 'features/sessions/sessions_page.dart';
 import 'features/settings/settings_page.dart';
 
-/// Root navigation of the warm apricot shell: a white document sidebar
-/// on the start side (right in RTL), a letterhead-style top bar, and the
-/// soft cream canvas carrying the active page.
+/// Root navigation: a warm sidebar, darker than the page, on the start
+/// side (right in RTL) and the active page, which draws its own toolbar.
 class Shell extends StatefulWidget {
   const Shell({super.key});
 
@@ -41,100 +40,33 @@ class _ShellState extends State<Shell> {
     (Icons.settings_rounded, S.navSettings),
   ];
 
+  static const _groups = [
+    (S.navGroupWork, [0, 1, 2]),
+    (S.navGroupOffice, [3, 4, 5]),
+  ];
+
+  void _go(int index) => setState(() => _index = index);
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: DDColors.background,
-      body: Row(
-        children: [
-          _SideBar(
-            index: _index,
-            onChanged: (i) => setState(() => _index = i),
-          ),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _TopBar(section: _items[_index].$2),
-                Expanded(child: _pages[_index]),
-              ],
-            ),
-          ),
-        ],
+      body: ShellScope(
+        goTo: _go,
+        child: Row(
+          children: [
+            _SideBar(index: _index, onChanged: _go),
+            Expanded(child: _pages[_index]),
+          ],
+        ),
       ),
     );
   }
 }
 
-/// Top header bar — the letterhead of the document: app, section, and
-/// the Jalali date on a crisp white strip over the canvas.
-class _TopBar extends StatelessWidget {
-  const _TopBar({required this.section});
-
-  final String section;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      height: 58,
-      padding: const EdgeInsets.symmetric(horizontal: 24),
-      decoration: const BoxDecoration(
-        color: DDColors.surface,
-        border: Border(bottom: BorderSide(color: DDColors.border)),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 4,
-            height: 18,
-            decoration: BoxDecoration(
-              color: DDColors.primary,
-              borderRadius: BorderRadius.circular(2),
-            ),
-          ),
-          const SizedBox(width: 10),
-          const Text(
-            S.appName,
-            style: TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.w700,
-              color: DDColors.text,
-            ),
-          ),
-          const SizedBox(width: 8),
-          Text(
-            section,
-            style: const TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
-              color: DDColors.textMuted,
-            ),
-          ),
-          const Spacer(),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-            decoration: BoxDecoration(
-              color: DDColors.surfaceLavender,
-              borderRadius: BorderRadius.circular(6),
-            ),
-            child: Text(
-              faDateLong(DateTime.now()),
-              style: const TextStyle(
-                fontSize: 12.5,
-                fontWeight: FontWeight.w600,
-                color: DDColors.text,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// The document sidebar — a quiet white rail with the brand lockup and
-/// the destinations. The active destination fills with the muted
-/// apricot band.
+/// The document sidebar — a warm rail darker than the page, with the
+/// brand lockup and the destinations. The active destination fills with
+/// the muted apricot band.
 class _SideBar extends StatelessWidget {
   const _SideBar({required this.index, required this.onChanged});
 
@@ -146,8 +78,10 @@ class _SideBar extends StatelessWidget {
     return Container(
       width: 212,
       decoration: const BoxDecoration(
-        color: DDColors.surface,
-        border: BorderDirectional(end: BorderSide(color: DDColors.border)),
+        color: DDColors.sidebar,
+        border: BorderDirectional(
+          end: BorderSide(color: DDColors.sidebarBorder),
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -182,20 +116,31 @@ class _SideBar extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(height: 8),
-          // Destinations.
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                for (var i = 0; i < _ShellState._items.length; i++)
-                  _NavItem(
-                    icon: _ShellState._items[i].$1,
-                    label: _ShellState._items[i].$2,
-                    selected: index == i,
-                    onTap: () => onChanged(i),
+                for (final group in _ShellState._groups) ...[
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(10, 14, 10, 6),
+                    child: Text(
+                      group.$1,
+                      style: const TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        color: DDColors.textMuted,
+                      ),
+                    ),
                   ),
+                  for (final i in group.$2)
+                    _NavItem(
+                      icon: _ShellState._items[i].$1,
+                      label: _ShellState._items[i].$2,
+                      selected: index == i,
+                      onTap: () => onChanged(i),
+                    ),
+                ],
               ],
             ),
           ),
@@ -226,8 +171,8 @@ class _SideBar extends StatelessWidget {
   }
 }
 
-/// One sidebar destination — a quiet document tab that fills with the
-/// muted apricot band when active, with a soft beige hover in between.
+/// One sidebar destination. The selected item keeps a soft apricot
+/// wash and a short accent bar, so the whole list stays readable.
 class _NavItem extends StatefulWidget {
   const _NavItem({
     required this.icon,
@@ -250,45 +195,61 @@ class _NavItemState extends State<_NavItem> {
 
   @override
   Widget build(BuildContext context) {
-    return MouseRegion(
-      cursor: SystemMouseCursors.click,
-      onEnter: (_) => setState(() => _hovered = true),
-      onExit: (_) => setState(() => _hovered = false),
-      child: GestureDetector(
-        onTap: widget.onTap,
-        child: Container(
-          margin: const EdgeInsets.only(bottom: 4),
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          decoration: BoxDecoration(
-            color: widget.selected
-                ? DDColors.primary
-                : _hovered
-                    ? DDColors.surfaceLavender
-                    : Colors.transparent,
-            borderRadius: BorderRadius.circular(8),
-          ),
-          child: Row(
-            children: [
-              Icon(
-                widget.icon,
-                size: 19,
-                color: widget.selected ? Colors.white : DDColors.textMuted,
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  widget.label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight:
-                        widget.selected ? FontWeight.w700 : FontWeight.w500,
-                    color: widget.selected ? Colors.white : DDColors.text,
+    final selected = widget.selected;
+    final background = selected
+        ? DDColors.primarySoft
+        : _hovered
+        ? DDColors.surfaceLavender
+        : Colors.transparent;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 2),
+      child: Material(
+        color: background,
+        borderRadius: BorderRadius.circular(8),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(8),
+          onTap: widget.onTap,
+          onHover: (value) => setState(() => _hovered = value),
+          child: Semantics(
+            button: true,
+            selected: selected,
+            label: widget.label,
+            child: Padding(
+              padding: const EdgeInsetsDirectional.fromSTEB(8, 8, 12, 8),
+              child: Row(
+                children: [
+                  Container(
+                    width: 3,
+                    height: 16,
+                    decoration: BoxDecoration(
+                      color: selected ? DDColors.primary : Colors.transparent,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
                   ),
-                ),
+                  const SizedBox(width: 8),
+                  Icon(
+                    widget.icon,
+                    size: 18,
+                    color: selected ? DDColors.primaryDark : DDColors.textMuted,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      widget.label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: selected
+                            ? FontWeight.w700
+                            : FontWeight.w500,
+                        color: selected ? DDColors.primaryDark : DDColors.text,
+                      ),
+                    ),
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
         ),
       ),

@@ -10,6 +10,9 @@ abstract final class S {
   static const navSessions = 'جلسات';
   static const navReports = 'گزارش‌ها';
   static const navSettings = 'تنظیمات';
+  static const navBackup = 'پشتیبان‌گیری';
+  static const navGroupWork = 'کار روزانه';
+  static const navGroupOffice = 'مطب';
 
   // Generic
   static const save = 'ذخیره';
@@ -21,6 +24,7 @@ abstract final class S {
   static const search = 'جستجو';
   static const loading = 'در حال بارگذاری…';
   static const retry = 'تلاش دوباره';
+  static const refresh = 'به‌روزرسانی';
   static const confirm = 'تأیید';
   static const yes = 'بله';
   static const no = 'خیر';
@@ -33,7 +37,8 @@ abstract final class S {
   static const pdfSavedAndOpened = 'گزارش ساخته و باز شد';
 
   // Errors
-  static const connectionError = 'اتصال به سرور برقرار نشد. سرور در حال اجراست؟';
+  static const connectionError =
+      'اتصال به سرور برقرار نشد. سرور در حال اجراست؟';
   static const serverError = 'خطای سرور. لطفاً دوباره تلاش کنید.';
   static const unknownError = 'خطای نامشخص';
   static const deleteConfirm = 'آیا از حذف مطمئن هستید؟';
@@ -55,6 +60,25 @@ abstract final class S {
   static const quickActions = 'میان‌برها';
   static const quickRegister = 'ثبت بیمار جدید';
   static const quickReports = 'گزارش‌ها';
+  static const quickOpenPatients = 'فهرست بیماران';
+  static const quickOpenSessions = 'مدیریت جلسات';
+  static const quickOpenFinance = 'وضعیت مالی';
+  static const openSessions = 'همه جلسات';
+  static const alertsTitle = 'موارد مهم';
+  static const missedToday = 'جلسه لغو یا عدم حضور';
+  static const debtNeedsFollowUp = 'مانده قابل پیگیری';
+  static const booksBalanced = 'بدهی معوقی نیست';
+  static const moreThanLastMonth = 'بیشتر از ماه قبل';
+  static const lessThanLastMonth = 'کمتر از ماه قبل';
+  static const sameAsLastMonth = 'مانند ماه قبل';
+  static const newPatientsChartHint = 'تعداد ثبت‌نام در هر ماه';
+  static const incomeChartHint = 'روند درآمد ماهانه';
+  static const currentMonthMark = 'ماه جاری';
+  static const patientsSeries = 'ثبت بیمار';
+  static const incomeSeries = 'درآمد';
+  static const patientsSubtitle = 'جستجو و پرونده‌ها';
+  static const settingsSubtitle = 'اتصال سرور و مشخصات مطب';
+  static const reportsSubtitle = 'دانلود پرونده و گزارش جلسه';
 
   // Patients
   static const patientsTitle = 'بیماران';
@@ -119,7 +143,8 @@ abstract final class S {
   static const otherDentalHistory = 'سایر سوابق دندانی';
   static const editPatient = 'ویرایش بیمار';
   static const deletePatient = 'حذف بیمار';
-  static const deletePatientWarning = 'با حذف بیمار، پرونده او از دسترس خارج می‌شود. ادامه می‌دهید؟';
+  static const deletePatientWarning =
+      'با حذف بیمار، پرونده او از دسترس خارج می‌شود. ادامه می‌دهید؟';
   static const patientSaved = 'بیمار ذخیره شد';
   static const patientDeleted = 'بیمار حذف شد';
   static const personalInfo = 'اطلاعات هویتی';
@@ -159,7 +184,8 @@ abstract final class S {
   static const sessionDeleted = 'جلسه حذف شد';
   static const editSession = 'ویرایش جلسه';
   static const deleteSession = 'حذف جلسه';
-  static const deleteSessionWarning = 'این جلسه و دندان‌های درمان‌شده آن حذف می‌شود.';
+  static const deleteSessionWarning =
+      'این جلسه و دندان‌های درمان‌شده آن حذف می‌شود.';
 
   // Session management (search page)
   static const sessionsManagement = 'مدیریت جلسات';
@@ -268,12 +294,62 @@ abstract final class S {
   static const noDebtors = 'بدهکاری ثبت نشده است.';
   static const monthIncomeChart = 'درآمد ۱۲ ماه اخیر';
 
-  // ---------------------------------------------------- session date rule
-  static const sessionDatePast =
-      'تاریخ و ساعت جلسه باید در آینده باشد؛ تاریخ یا ساعت گذشته یا حاضر قابل رزرو نیست.';
-
   // ------------------------------------------------------ image download
   static const saveImage = 'ذخیره تصویر';
   static const imageSavedTo = 'تصویر در مسیر زیر ذخیره شد';
   static const downloadImage = 'دانلود تصویر';
+
+  // ------------------------------------------------------ backup
+  static const backupTitle = 'پشتیبان‌گیری و بازیابی';
+  static const backupSubtitle = 'محافظت آفلاین از اطلاعات مطب';
+  static const backupNow = 'تهیه نسخه پشتیبان';
+  static const backupRestore = 'بازیابی';
+  static const backupHistory = 'تاریخچه نسخه‌ها';
+  static const backupSettings = 'تنظیمات پشتیبان‌گیری';
+  static const backupLastSuccess = 'آخرین نسخه موفق';
+  static const backupLastStatus = 'وضعیت آخرین نسخه';
+  static const backupCount = 'تعداد نسخه‌ها';
+  static const backupDestination = 'مقصد ذخیره';
+  static const backupLastSize = 'حجم آخرین نسخه';
+  static const backupAuto = 'پشتیبان خودکار';
+  static const backupEnabled = 'فعال';
+  static const backupDisabled = 'غیرفعال';
+  static const backupFrequency = 'تناوب';
+  static const backupDaily = 'روزانه';
+  static const backupWeekly = 'هفتگی';
+  static const backupMonthly = 'ماهانه';
+  static const backupNext = 'نوبت بعدی';
+  static const backupRetention = 'نگهداری نسخه‌ها';
+  static const backupRetainDaily = 'روزانه';
+  static const backupRetainWeekly = 'هفتگی';
+  static const backupRetainMonthly = 'ماهانه';
+  static const backupFallback = 'مقصد جایگزین';
+  static const backupBrowse = 'انتخاب پوشه';
+  static const backupPassphrase = 'رمز بازیابی';
+  static const backupPassphraseCurrent = 'رمز فعلی';
+  static const backupPassphraseNew = 'رمز جدید';
+  static const backupPassphraseHint =
+      'حداقل ۸ نویسه. این رمز روی رایانه دیگر برای بازیابی لازم است.';
+  static const backupTypeManual = 'دستی';
+  static const backupTypeAuto = 'خودکار';
+  static const backupStatusSuccess = 'موفق';
+  static const backupStatusFailed = 'ناموفق';
+  static const backupStatusProgress = 'در حال انجام';
+  static const backupIntegrityOk = 'صحت تأیید شد';
+  static const backupIntegrityFailed = 'صحت تأیید نشد';
+  static const backupOpenFolder = 'باز کردن پوشه';
+  static const backupDetails = 'جزئیات';
+  static const backupDelete = 'حذف نسخه';
+  static const backupDeleteConfirm = 'این پرونده پشتیبان حذف شود؟';
+  static const backupRestoreConfirmTitle = 'جایگزینی اطلاعات فعلی';
+  static const backupRestoreConfirm =
+      'بازیابی این نسخه، پایگاه داده و پیوست‌های فعلی مطب را جایگزین می‌کند. این کار قابل بازگشت نیست مگر با نسخه پشتیبان دیگر.';
+  static const backupPickFile = 'انتخاب پرونده پشتیبان';
+  static const backupWorking = 'در حال تهیه نسخه پشتیبان…';
+  static const backupRestoring = 'در حال بازیابی…';
+  static const backupDone = 'نسخه پشتیبان آماده شد';
+  static const backupRestoreDone = 'بازیابی با موفقیت انجام شد';
+  static const backupNone = 'هنوز نسخه‌ای ثبت نشده است.';
+  static const backupPassphraseRequiredTitle = 'رمز بازیابی';
+  static const backupEnterPassphrase = 'رمز بازیابی را وارد کنید';
 }

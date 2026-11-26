@@ -4,14 +4,39 @@ library;
 import 'jalali.dart';
 
 const List<String> _persianDigits = [
-  '۰', '۱', '۲', '۳', '۴', '۵', '۶', '۷', '۸', '۹',
+  '۰',
+  '۱',
+  '۲',
+  '۳',
+  '۴',
+  '۵',
+  '۶',
+  '۷',
+  '۸',
+  '۹',
 ];
 
 const Map<String, String> _toEnglishDigits = {
-  '۰': '0', '۱': '1', '۲': '2', '۳': '3', '۴': '4',
-  '۵': '5', '۶': '6', '۷': '7', '۸': '8', '۹': '9',
-  '٠': '0', '١': '1', '٢': '2', '٣': '3', '٤': '4',
-  '٥': '5', '٦': '6', '٧': '7', '٨': '8', '٩': '9',
+  '۰': '0',
+  '۱': '1',
+  '۲': '2',
+  '۳': '3',
+  '۴': '4',
+  '۵': '5',
+  '۶': '6',
+  '۷': '7',
+  '۸': '8',
+  '۹': '9',
+  '٠': '0',
+  '١': '1',
+  '٢': '2',
+  '٣': '3',
+  '٤': '4',
+  '٥': '5',
+  '٦': '6',
+  '٧': '7',
+  '٨': '8',
+  '٩': '9',
 };
 
 /// Converts Persian (and Arabic-Indic) digits in [input] to English
@@ -46,7 +71,9 @@ String faMoney(num? amount, {String suffix = ' تومان'}) {
   }
   final plain = amount is int
       ? amount.toString()
-      : (amount as double).toStringAsFixed(amount.truncateToDouble() == amount ? 0 : 2);
+      : (amount as double).toStringAsFixed(
+          amount.truncateToDouble() == amount ? 0 : 2,
+        );
   final parts = plain.split('.');
   final grouped = parts[0].replaceAllMapped(
     RegExp(r'\B(?=(\d{3})+(?!\d))'),
@@ -61,6 +88,36 @@ String faMoney(num? amount, {String suffix = ' تومان'}) {
 
 /// Same as [faMoney] without the currency suffix.
 String faNumber(num? amount) => faMoney(amount, suffix: '');
+
+/// Short axis label for large amounts: 1_500_000 → «۱٫۵ م».
+/// Values under ۱۰٬۰۰۰ stay fully grouped so small counts stay exact.
+String faCompact(num? amount) {
+  if (amount == null) {
+    return '—';
+  }
+  final negative = amount < 0;
+  final v = amount.abs().toDouble();
+  String body;
+  if (v >= 1000000000) {
+    body = '${_oneDecimal(v / 1000000000)} میلیارد';
+  } else if (v >= 1000000) {
+    body = '${_oneDecimal(v / 1000000)} م';
+  } else if (v >= 10000) {
+    body = '${_oneDecimal(v / 1000)} ه';
+  } else {
+    return faNumber(amount);
+  }
+  final text = faDigits(body);
+  return negative ? '-$text' : text;
+}
+
+String _oneDecimal(double v) {
+  final rounded = (v * 10).round() / 10;
+  if ((rounded - rounded.roundToDouble()).abs() < 0.001) {
+    return rounded.round().toString();
+  }
+  return rounded.toStringAsFixed(1).replaceAll('.', '٫');
+}
 
 /// Jalali date + Persian digits: 1404/07/02 → «۱۴۰۴/۰۷/۰۲».
 String faDate(DateTime? date) {

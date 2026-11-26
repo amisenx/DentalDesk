@@ -86,12 +86,8 @@ class _PatientDetailPageState extends State<PatientDetailPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: DDColors.background,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        title:
-            const Text(S.patientInfo, style: TextStyle(fontSize: 16)),
-        leading: BackButton(color: DDColors.text),
+      appBar: const DDAppBar(
+        title: Text(S.patientInfo),
       ),
       body: FutureBuilder<Patient>(
         future: _future,
@@ -112,7 +108,7 @@ class _PatientDetailPageState extends State<PatientDetailPage> {
           final patient = snapshot.data!;
           final record = patient.dentalRecord;
           return ListView(
-            padding: const EdgeInsets.fromLTRB(26, 4, 26, 40),
+            padding: const EdgeInsetsDirectional.fromSTEB(28, 16, 28, 40),
             children: [
               // Identity hero card
               DDCard(

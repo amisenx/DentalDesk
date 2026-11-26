@@ -71,20 +71,13 @@ ThemeData buildDDTheme() {
       fontWeight: FontWeight.w500,
       color: DDColors.textMuted,
     ),
-    bodyLarge: const TextStyle(
-      fontSize: 15,
-      color: DDColors.text,
-      height: 1.6,
-    ),
+    bodyLarge: const TextStyle(fontSize: 15, color: DDColors.text, height: 1.6),
     bodyMedium: const TextStyle(
       fontSize: 13.5,
       color: DDColors.text,
       height: 1.55,
     ),
-    bodySmall: const TextStyle(
-      fontSize: 12,
-      color: DDColors.textMuted,
-    ),
+    bodySmall: const TextStyle(fontSize: 12, color: DDColors.textMuted),
     labelLarge: const TextStyle(
       fontSize: 13.5,
       fontWeight: FontWeight.w700,
@@ -134,6 +127,8 @@ ThemeData buildDDTheme() {
     primaryTextTheme: textTheme,
     splashColor: DDColors.primarySoft,
     highlightColor: DDColors.primarySoft.withValues(alpha: 0.55),
+    focusColor: DDColors.primarySoft,
+    hoverColor: DDColors.primarySoft.withValues(alpha: 0.45),
     dividerColor: DDColors.border,
     dividerTheme: const DividerThemeData(
       color: DDColors.border,
@@ -141,12 +136,13 @@ ThemeData buildDDTheme() {
       space: 1,
     ),
     appBarTheme: const AppBarTheme(
-      backgroundColor: DDColors.background,
+      backgroundColor: DDColors.toolbar,
       foregroundColor: DDColors.text,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
       scrolledUnderElevation: 0,
       centerTitle: false,
+      toolbarHeight: 52,
       titleTextStyle: TextStyle(
         fontFamily: 'Vazirmatn',
         fontSize: 16,
@@ -154,6 +150,27 @@ ThemeData buildDDTheme() {
         color: DDColors.text,
       ),
       iconTheme: IconThemeData(color: DDColors.text),
+    ),
+    chipTheme: ChipThemeData(
+      backgroundColor: DDColors.surface,
+      selectedColor: DDColors.primarySoft,
+      disabledColor: DDColors.surfaceLavender,
+      side: const BorderSide(color: DDColors.border),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+      labelStyle: const TextStyle(
+        fontFamily: 'Vazirmatn',
+        fontSize: 12.5,
+        fontWeight: FontWeight.w600,
+        color: DDColors.text,
+      ),
+      secondaryLabelStyle: const TextStyle(
+        fontFamily: 'Vazirmatn',
+        fontSize: 12.5,
+        fontWeight: FontWeight.w700,
+        color: DDColors.primaryDark,
+      ),
+      showCheckmark: false,
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
     ),
     cardTheme: CardThemeData(
       color: DDColors.surface,
@@ -234,7 +251,9 @@ ThemeData buildDDTheme() {
               : const BorderSide(color: DDColors.border),
         ),
         shape: const WidgetStatePropertyAll(
-          RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(8))),
+          RoundedRectangleBorder(
+            borderRadius: BorderRadius.all(Radius.circular(8)),
+          ),
         ),
       ),
     ),
@@ -344,51 +363,53 @@ ThemeData buildDDTheme() {
 /// 8px document radius and the muted slate identity.
 class DDButtons {
   static ButtonStyle primary({double height = 44}) => ElevatedButton.styleFrom(
-        backgroundColor: DDColors.primary,
-        foregroundColor: Colors.white,
-        elevation: 0,
-        fixedSize: Size.fromHeight(height),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-        textStyle: const TextStyle(
-          fontFamily: 'Vazirmatn',
-          fontSize: 14,
-          fontWeight: FontWeight.w700,
-        ),
-      );
+    backgroundColor: DDColors.primary,
+    foregroundColor: Colors.white,
+    disabledBackgroundColor: DDColors.border,
+    disabledForegroundColor: DDColors.textMuted,
+    elevation: 0,
+    fixedSize: Size.fromHeight(height),
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+    textStyle: const TextStyle(
+      fontFamily: 'Vazirmatn',
+      fontSize: 13.5,
+      fontWeight: FontWeight.w700,
+    ),
+  );
 
   static ButtonStyle soft() => ElevatedButton.styleFrom(
-        backgroundColor: DDColors.primarySoft,
-        foregroundColor: DDColors.primaryDark,
-        elevation: 0,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-        textStyle: const TextStyle(
-          fontFamily: 'Vazirmatn',
-          fontSize: 13.5,
-          fontWeight: FontWeight.w700,
-        ),
-      );
+    backgroundColor: DDColors.primarySoft,
+    foregroundColor: DDColors.primaryDark,
+    elevation: 0,
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+    textStyle: const TextStyle(
+      fontFamily: 'Vazirmatn',
+      fontSize: 13.5,
+      fontWeight: FontWeight.w700,
+    ),
+  );
 
   static ButtonStyle danger() => ElevatedButton.styleFrom(
-        backgroundColor: DDColors.pink,
-        foregroundColor: DDColors.error,
-        elevation: 0,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-        textStyle: const TextStyle(
-          fontFamily: 'Vazirmatn',
-          fontSize: 13.5,
-          fontWeight: FontWeight.w700,
-        ),
-      );
+    backgroundColor: DDColors.pink,
+    foregroundColor: DDColors.error,
+    elevation: 0,
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+    textStyle: const TextStyle(
+      fontFamily: 'Vazirmatn',
+      fontSize: 13.5,
+      fontWeight: FontWeight.w700,
+    ),
+  );
 
   static ButtonStyle success() => ElevatedButton.styleFrom(
-        backgroundColor: DDColors.mint,
-        foregroundColor: DDColors.success,
-        elevation: 0,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-        textStyle: const TextStyle(
-          fontFamily: 'Vazirmatn',
-          fontSize: 13.5,
-          fontWeight: FontWeight.w700,
-        ),
-      );
+    backgroundColor: DDColors.mint,
+    foregroundColor: DDColors.success,
+    elevation: 0,
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+    textStyle: const TextStyle(
+      fontFamily: 'Vazirmatn',
+      fontSize: 13.5,
+      fontWeight: FontWeight.w700,
+    ),
+  );
 }

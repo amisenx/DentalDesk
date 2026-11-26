@@ -98,7 +98,10 @@ class _SessionsPageState extends State<SessionsPage> {
   Future<void> _recordVisit(TreatmentSession session) async {
     // The visit form needs the full patient context (mobile, record
     // number, …), which the session row does not carry.
-    final patient = await context.api.getPatient(context.baseUrl, session.patientId!);
+    final patient = await context.api.getPatient(
+      context.baseUrl,
+      session.patientId!,
+    );
     if (!mounted) return;
     await showSessionFormDialog(context, patient, existing: session);
     _reload();
@@ -155,17 +158,11 @@ class _SessionsPageState extends State<SessionsPage> {
     final api = context.api;
     final baseUrl = context.baseUrl;
     try {
-      await api.updateSession(
-        baseUrl,
-        sessionId: session.id,
-        status: status,
-      );
+      await api.updateSession(baseUrl, sessionId: session.id, status: status);
       if (!mounted) return;
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
-        ..showSnackBar(
-          const SnackBar(content: Text(S.sessionStatusUpdated)),
-        );
+        ..showSnackBar(const SnackBar(content: Text(S.sessionStatusUpdated)));
       _reload();
     } catch (e) {
       if (mounted) {
@@ -177,112 +174,95 @@ class _SessionsPageState extends State<SessionsPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(26, 26, 12, 26),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      S.sessionsManagement,
-                      style: Theme.of(context).textTheme.headlineMedium,
-                    ),
-                    const SizedBox(height: 5),
-                    const Text(
-                      S.sessionsManagementHint,
-                      style: TextStyle(color: DDColors.textMuted, fontSize: 13),
-                    ),
-                  ],
-                ),
-              ),
-              IconButton(
-                onPressed: _reload,
-                icon: const Icon(Icons.refresh_rounded),
-                style: IconButton.styleFrom(
-                  backgroundColor: DDColors.surface,
-                  side: const BorderSide(color: DDColors.border),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 10),
-              ElevatedButton.icon(
-                style: DDButtons.soft().copyWith(
-                  padding: const WidgetStatePropertyAll(
-                    EdgeInsets.symmetric(horizontal: 16, vertical: 13),
-                  ),
-                ),
-                onPressed: _reserveNewSession,
-                icon: const Icon(Icons.add_rounded, size: 17),
-                label: const Text(S.newReservation),
-              ),
-            ],
-          ),
-          const SizedBox(height: 18),
-          _SearchCard(
-            recordNumberController: _recordNumberController,
-            patientNameController: _patientNameController,
-            from: _from,
-            to: _to,
-            status: _status,
-            onFromDate: () => _pickDate(true),
-            onToDate: () => _pickDate(false),
-            onClearFrom: () {
-              setState(() => _from = null);
-              _reload();
-            },
-            onClearTo: () {
-              setState(() => _to = null);
-              _reload();
-            },
-            onStatusChanged: (s) {
-              setState(() => _status = s);
-              _reload();
-            },
-            onSearch: _reload,
-          ),
-          const SizedBox(height: 16),
-          Expanded(
-            child: ApiBody(
-              future: _future,
-              onRetry: _reload,
-              isEmpty: (list) => list.isEmpty,
-              emptyIcon: Icons.event_busy_rounded,
-              emptyMessage: S.noSessionsFound,
-              builder: (context, sessions) {
-                return ListView.builder(
-                  padding: const EdgeInsets.fromLTRB(8, 4, 8, 12),
-                  itemCount: sessions.length,
-                  itemBuilder: (context, i) {
-                    final s = sessions[i];
-                    return Padding(
-                      padding: const EdgeInsets.only(bottom: 10),
-                      child: _SessionRow(
-                        session: s,
-                        onOpen: () => Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) =>
-                                PatientDetailPage(patientId: s.patientId!),
-                          ),
-                        ),
-                        onEdit: () => _recordVisit(s),
-                        onDelete: () => _deleteSession(s),
-                        onStatusChanged: (status) => _changeStatus(s, status),
-                      ),
-                    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        DDToolbar(
+          title: S.sessionsManagement,
+          subtitle: S.sessionsManagementHint,
+          actions: [
+            DDIconButton(
+              icon: Icons.refresh_rounded,
+              tooltip: S.refresh,
+              onPressed: _reload,
+            ),
+            ElevatedButton.icon(
+              style: DDButtons.primary(height: 34),
+              onPressed: _reserveNewSession,
+              icon: const Icon(Icons.add_rounded, size: 17),
+              label: const Text(S.newReservation),
+            ),
+          ],
+        ),
+        Expanded(
+          child: Padding(
+            padding: DDInsets.page,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _SearchCard(
+                  recordNumberController: _recordNumberController,
+                  patientNameController: _patientNameController,
+                  from: _from,
+                  to: _to,
+                  status: _status,
+                  onFromDate: () => _pickDate(true),
+                  onToDate: () => _pickDate(false),
+                  onClearFrom: () {
+                    setState(() => _from = null);
+                    _reload();
                   },
-                );
-              },
+                  onClearTo: () {
+                    setState(() => _to = null);
+                    _reload();
+                  },
+                  onStatusChanged: (s) {
+                    setState(() => _status = s);
+                    _reload();
+                  },
+                  onSearch: _reload,
+                ),
+                const SizedBox(height: 16),
+                Expanded(
+                  child: ApiBody(
+                    future: _future,
+                    onRetry: _reload,
+                    isEmpty: (list) => list.isEmpty,
+                    emptyIcon: Icons.event_busy_rounded,
+                    emptyMessage: S.noSessionsFound,
+                    builder: (context, sessions) {
+                      return ListView.builder(
+                        padding: const EdgeInsets.fromLTRB(8, 4, 8, 12),
+                        itemCount: sessions.length,
+                        itemBuilder: (context, i) {
+                          final s = sessions[i];
+                          return Padding(
+                            padding: const EdgeInsets.only(bottom: 10),
+                            child: _SessionRow(
+                              session: s,
+                              onOpen: () => Navigator.of(context).push(
+                                MaterialPageRoute(
+                                  builder: (_) => PatientDetailPage(
+                                    patientId: s.patientId!,
+                                  ),
+                                ),
+                              ),
+                              onEdit: () => _recordVisit(s),
+                              onDelete: () => _deleteSession(s),
+                              onStatusChanged: (status) =>
+                                  _changeStatus(s, status),
+                            ),
+                          );
+                        },
+                      );
+                    },
+                  ),
+                ),
+              ],
             ),
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
@@ -317,24 +297,27 @@ class _SearchCard extends StatelessWidget {
   final VoidCallback onSearch;
 
   InputDecoration _dec(String hint) => InputDecoration(
-        hintText: hint,
-        isDense: true,
-        contentPadding:
-            const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(8),
-          borderSide: const BorderSide(color: DDColors.border),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(8),
-          borderSide: const BorderSide(color: DDColors.primary),
-        ),
-      );
+    hintText: hint,
+    isDense: true,
+    contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+    enabledBorder: OutlineInputBorder(
+      borderRadius: BorderRadius.circular(8),
+      borderSide: const BorderSide(color: DDColors.border),
+    ),
+    focusedBorder: OutlineInputBorder(
+      borderRadius: BorderRadius.circular(8),
+      borderSide: const BorderSide(color: DDColors.primary),
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
-    Widget dateField(String label, DateTime? value, VoidCallback onPick,
-        VoidCallback onClear) {
+    Widget dateField(
+      String label,
+      DateTime? value,
+      VoidCallback onPick,
+      VoidCallback onClear,
+    ) {
       return Expanded(
         child: GestureDetector(
           onTap: onPick,
@@ -348,8 +331,11 @@ class _SearchCard extends StatelessWidget {
             ),
             child: Row(
               children: [
-                const Icon(Icons.calendar_month_rounded,
-                    size: 15, color: DDColors.primary),
+                const Icon(
+                  Icons.calendar_month_rounded,
+                  size: 15,
+                  color: DDColors.primary,
+                ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
@@ -365,8 +351,11 @@ class _SearchCard extends StatelessWidget {
                   InkWell(
                     onTap: onClear,
                     borderRadius: BorderRadius.circular(10),
-                    child: const Icon(Icons.close_rounded,
-                        size: 14, color: DDColors.textMuted),
+                    child: const Icon(
+                      Icons.close_rounded,
+                      size: 14,
+                      color: DDColors.textMuted,
+                    ),
                   ),
               ],
             ),
@@ -411,15 +400,9 @@ class _SearchCard extends StatelessWidget {
               initialValue: status,
               isExpanded: true,
               items: [
-                const DropdownMenuItem(
-                  value: null,
-                  child: Text(S.allStatuses),
-                ),
+                const DropdownMenuItem(value: null, child: Text(S.allStatuses)),
                 for (final s in TreatmentSessionStatus.values)
-                  DropdownMenuItem(
-                    value: s,
-                    child: Text(s.faLabel),
-                  ),
+                  DropdownMenuItem(value: s, child: Text(s.faLabel)),
               ],
               onChanged: onStatusChanged,
               decoration: _dec(S.sessionStatus),
@@ -507,7 +490,8 @@ class _SessionRowState extends State<_SessionRow> {
                   ),
                   const SizedBox(width: 6),
                   DDChip(
-                    label: '${S.sessionNumber} ${faDigit(s.sessionNumber ?? 1)}',
+                    label:
+                        '${S.sessionNumber} ${faDigit(s.sessionNumber ?? 1)}',
                     backgroundColor: DDColors.primarySoft,
                     foregroundColor: DDColors.primary,
                   ),
@@ -516,13 +500,18 @@ class _SessionRowState extends State<_SessionRow> {
               const SizedBox(height: 8),
               Row(
                 children: [
-                  Icon(Icons.event_rounded,
-                      size: 14, color: DDColors.textMuted),
+                  Icon(
+                    Icons.event_rounded,
+                    size: 14,
+                    color: DDColors.textMuted,
+                  ),
                   const SizedBox(width: 5),
                   Text(
                     '${faDate(s.treatmentDate)}  ${faTime(s.treatmentDate)}',
                     style: const TextStyle(
-                        fontSize: 12.5, color: DDColors.textMuted),
+                      fontSize: 12.5,
+                      color: DDColors.textMuted,
+                    ),
                   ),
                   const SizedBox(width: 8),
                   SessionStatusPicker(
@@ -533,7 +522,9 @@ class _SessionRowState extends State<_SessionRow> {
                   Text(
                     '${S.sessionCost}: ${faMoney(s.sessionCost ?? 0)}',
                     style: const TextStyle(
-                        fontSize: 12, color: DDColors.textMuted),
+                      fontSize: 12,
+                      color: DDColors.textMuted,
+                    ),
                   ),
                   const SizedBox(width: 10),
                   if (remaining > 0)
@@ -702,8 +693,11 @@ class _PatientPickerDialogState extends State<_PatientPickerDialog> {
               onChanged: _onSearchChanged,
               decoration: InputDecoration(
                 hintText: S.searchPatientHint,
-                prefixIcon: const Icon(Icons.search_rounded,
-                    size: 18, color: DDColors.textMuted),
+                prefixIcon: const Icon(
+                  Icons.search_rounded,
+                  size: 18,
+                  color: DDColors.textMuted,
+                ),
                 isDense: true,
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(8),
@@ -720,45 +714,48 @@ class _PatientPickerDialogState extends State<_PatientPickerDialog> {
               child: _loading
                   ? const Center(child: CircularProgressIndicator())
                   : _error != null
-                      ? Center(child: Text(_error!))
-                      : _filtered.isEmpty
-                          ? Center(
-                              child: Text(
-                                S.noPatients,
-                                style: const TextStyle(
-                                    fontSize: 12.5,
-                                    color: DDColors.textMuted),
-                              ),
-                            )
-                          : ListView.builder(
-                              itemCount: _filtered.length,
-                              itemBuilder: (context, i) {
-                                final p = _filtered[i];
-                                return ListTile(
-                                  dense: true,
-                                  title: Text(
-                                    p.fullName ?? S.none,
-                                    style: const TextStyle(
-                                        fontSize: 13.5,
-                                        fontWeight: FontWeight.w600),
-                                  ),
-                                  subtitle: Text(
-                                    '${S.recordNumber}: ${p.dentalRecord?.recordNumber ?? S.none}',
-                                    style: const TextStyle(
-                                        fontSize: 11.5,
-                                        color: DDColors.textMuted),
-                                  ),
-                                  trailing: Text(
-                                    faDigits(p.mobileNumber ?? ''),
-                                    style: const TextStyle(
-                                        fontSize: 11.5,
-                                        color: DDColors.textMuted),
-                                  ),
-                                  onTap: () =>
-                                      Navigator.of(context).pop(p),
-                                );
-                              },
+                  ? Center(child: Text(_error!))
+                  : _filtered.isEmpty
+                  ? Center(
+                      child: Text(
+                        S.noPatients,
+                        style: const TextStyle(
+                          fontSize: 12.5,
+                          color: DDColors.textMuted,
+                        ),
+                      ),
+                    )
+                  : ListView.builder(
+                      itemCount: _filtered.length,
+                      itemBuilder: (context, i) {
+                        final p = _filtered[i];
+                        return ListTile(
+                          dense: true,
+                          title: Text(
+                            p.fullName ?? S.none,
+                            style: const TextStyle(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w600,
                             ),
+                          ),
+                          subtitle: Text(
+                            '${S.recordNumber}: ${p.dentalRecord?.recordNumber ?? S.none}',
+                            style: const TextStyle(
+                              fontSize: 11.5,
+                              color: DDColors.textMuted,
+                            ),
+                          ),
+                          trailing: Text(
+                            faDigits(p.mobileNumber ?? ''),
+                            style: const TextStyle(
+                              fontSize: 11.5,
+                              color: DDColors.textMuted,
+                            ),
+                          ),
+                          onTap: () => Navigator.of(context).pop(p),
+                        );
+                      },
+                    ),
             ),
           ],
         ),
