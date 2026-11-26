@@ -388,6 +388,83 @@ class DentalDeskApi {
     return ClinicSetting.fromJson(json);
   }
 
+  // ----------------------------------------------------------------- backup
+
+  static const _backupTimeout = Duration(minutes: 5);
+
+  Future<BackupStatusInfo> backupStatus(String baseUrl) async {
+    final json = await _client.getJson(baseUrl, '/api/backup/status');
+    return BackupStatusInfo.fromJson(json);
+  }
+
+  Future<BackupSettingsInfo> backupSettings(String baseUrl) async {
+    final json = await _client.getJson(baseUrl, '/api/backup/settings');
+    return BackupSettingsInfo.fromJson(json);
+  }
+
+  Future<BackupSettingsInfo> updateBackupSettings(
+    String baseUrl,
+    Map<String, dynamic> body,
+  ) async {
+    final json = await _client.putJson(baseUrl, '/api/backup/settings', body);
+    return BackupSettingsInfo.fromJson(json);
+  }
+
+  Future<BackupJob> createBackup(String baseUrl) async {
+    final json = await _client.postJson(baseUrl, '/api/backup', const {});
+    return BackupJob.fromJson(json);
+  }
+
+  Future<BackupJob> backupJob(String baseUrl, String id) async {
+    final json = await _client.getJson(baseUrl, '/api/backup/jobs/$id');
+    return BackupJob.fromJson(json);
+  }
+
+  Future<List<BackupRecordInfo>> backupHistory(String baseUrl) async {
+    final items = await _client.getJsonList(baseUrl, '/api/backup/history');
+    return items
+        .map((e) => BackupRecordInfo.fromJson(e as Map<String, dynamic>))
+        .toList();
+  }
+
+  Future<void> deleteBackup(String baseUrl, int id) =>
+      _client.delete(baseUrl, '/api/backup/history/$id');
+
+  Future<BackupJob> inspectBackup(
+    String baseUrl, {
+    required String path,
+    String? passphrase,
+  }) async {
+    final json = await _client.postJson(
+      baseUrl,
+      '/api/backup/inspect',
+      {
+        'path': path,
+        if (passphrase != null && passphrase.isNotEmpty) 'passphrase': passphrase,
+      },
+      timeout: _backupTimeout,
+    );
+    return BackupJob.fromJson(json);
+  }
+
+  Future<BackupJob> restoreBackup(
+    String baseUrl, {
+    required String path,
+    required String passphrase,
+  }) async {
+    final json = await _client.postJson(
+      baseUrl,
+      '/api/backup/restore',
+      {
+        'path': path,
+        'passphrase': passphrase,
+        'confirm': true,
+      },
+      timeout: _backupTimeout,
+    );
+    return BackupJob.fromJson(json);
+  }
+
   // ----------------------------------------------------------------- helpers
 
   static bool _has(String? s) => s != null && s.trim().isNotEmpty;

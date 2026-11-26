@@ -747,3 +747,217 @@ class DebtorList {
         grandTotalDebt: j['grandTotalDebt'] ?? 0,
       );
 }
+
+DateTime? _backupDate(dynamic value) {
+  if (value == null) return null;
+  return DateTime.tryParse(value.toString());
+}
+
+class BackupStatusInfo {
+  BackupStatusInfo({
+    this.lastSuccessfulAt,
+    this.lastStatus,
+    this.availableCount = 0,
+    this.destination,
+    this.lastSizeBytes,
+    this.autoEnabled = true,
+    this.lastBackupStale = false,
+    this.staleWarning,
+    this.passphraseConfigured = false,
+    this.nextScheduledAt,
+    this.job,
+  });
+
+  final DateTime? lastSuccessfulAt;
+  final String? lastStatus;
+  final int availableCount;
+  final String? destination;
+  final int? lastSizeBytes;
+  final bool autoEnabled;
+  final bool lastBackupStale;
+  final String? staleWarning;
+  final bool passphraseConfigured;
+  final DateTime? nextScheduledAt;
+  final BackupJob? job;
+
+  factory BackupStatusInfo.fromJson(Map<String, dynamic> j) => BackupStatusInfo(
+        lastSuccessfulAt: _backupDate(j['lastSuccessfulAt']),
+        lastStatus: j['lastStatus'] as String?,
+        availableCount: (j['availableCount'] as num?)?.toInt() ?? 0,
+        destination: j['destination'] as String?,
+        lastSizeBytes: (j['lastSizeBytes'] as num?)?.toInt(),
+        autoEnabled: j['autoEnabled'] == true,
+        lastBackupStale: j['lastBackupStale'] == true,
+        staleWarning: j['staleWarning'] as String?,
+        passphraseConfigured: j['passphraseConfigured'] == true,
+        nextScheduledAt: _backupDate(j['nextScheduledAt']),
+        job: j['job'] is Map<String, dynamic>
+            ? BackupJob.fromJson(j['job'] as Map<String, dynamic>)
+            : null,
+      );
+}
+
+class BackupSettingsInfo {
+  BackupSettingsInfo({
+    this.autoEnabled = true,
+    this.frequency = 'DAILY',
+    this.destinationPath,
+    this.fallbackPath,
+    this.retainDaily = 7,
+    this.retainWeekly = 4,
+    this.retainMonthly = 12,
+    this.passphraseConfigured = false,
+    this.nextScheduledAt,
+  });
+
+  final bool autoEnabled;
+  final String frequency;
+  final String? destinationPath;
+  final String? fallbackPath;
+  final int retainDaily;
+  final int retainWeekly;
+  final int retainMonthly;
+  final bool passphraseConfigured;
+  final DateTime? nextScheduledAt;
+
+  factory BackupSettingsInfo.fromJson(Map<String, dynamic> j) =>
+      BackupSettingsInfo(
+        autoEnabled: j['autoEnabled'] != false,
+        frequency: (j['frequency'] as String?) ?? 'DAILY',
+        destinationPath: j['destinationPath'] as String?,
+        fallbackPath: j['fallbackPath'] as String?,
+        retainDaily: (j['retainDaily'] as num?)?.toInt() ?? 7,
+        retainWeekly: (j['retainWeekly'] as num?)?.toInt() ?? 4,
+        retainMonthly: (j['retainMonthly'] as num?)?.toInt() ?? 12,
+        passphraseConfigured: j['passphraseConfigured'] == true,
+        nextScheduledAt: _backupDate(j['nextScheduledAt']),
+      );
+}
+
+class BackupRecordInfo {
+  BackupRecordInfo({
+    required this.id,
+    this.fileName,
+    this.filePath,
+    this.type,
+    this.status,
+    this.integrity,
+    this.scheduleKind,
+    this.sizeBytes,
+    this.sha256,
+    this.errorMessage,
+    this.createdAt,
+    this.finishedAt,
+  });
+
+  final int id;
+  final String? fileName;
+  final String? filePath;
+  final String? type;
+  final String? status;
+  final String? integrity;
+  final String? scheduleKind;
+  final int? sizeBytes;
+  final String? sha256;
+  final String? errorMessage;
+  final DateTime? createdAt;
+  final DateTime? finishedAt;
+
+  factory BackupRecordInfo.fromJson(Map<String, dynamic> j) => BackupRecordInfo(
+        id: (j['id'] as num).toInt(),
+        fileName: j['fileName'] as String?,
+        filePath: j['filePath'] as String?,
+        type: j['type'] as String?,
+        status: j['status'] as String?,
+        integrity: j['integrity'] as String?,
+        scheduleKind: j['scheduleKind'] as String?,
+        sizeBytes: (j['sizeBytes'] as num?)?.toInt(),
+        sha256: j['sha256'] as String?,
+        errorMessage: j['errorMessage'] as String?,
+        createdAt: _backupDate(j['createdAt']),
+        finishedAt: _backupDate(j['finishedAt']),
+      );
+}
+
+class BackupJob {
+  BackupJob({
+    required this.id,
+    this.operation,
+    this.percent = 0,
+    this.phase,
+    this.done = false,
+    this.success = false,
+    this.errorKey,
+    this.errorMessage,
+    this.resultPath,
+    this.resultBytes,
+    this.inspect,
+  });
+
+  final String id;
+  final String? operation;
+  final int percent;
+  final String? phase;
+  final bool done;
+  final bool success;
+  final String? errorKey;
+  final String? errorMessage;
+  final String? resultPath;
+  final int? resultBytes;
+  final BackupInspect? inspect;
+
+  factory BackupJob.fromJson(Map<String, dynamic> j) => BackupJob(
+        id: j['id'] as String,
+        operation: j['operation'] as String?,
+        percent: (j['percent'] as num?)?.toInt() ?? 0,
+        phase: j['phase'] as String?,
+        done: j['done'] == true,
+        success: j['success'] == true,
+        errorKey: j['errorKey'] as String?,
+        errorMessage: j['errorMessage'] as String?,
+        resultPath: j['resultPath'] as String?,
+        resultBytes: (j['resultBytes'] as num?)?.toInt(),
+        inspect: j['inspect'] is Map<String, dynamic>
+            ? BackupInspect.fromJson(j['inspect'] as Map<String, dynamic>)
+            : null,
+      );
+}
+
+class BackupInspect {
+  BackupInspect({
+    this.path,
+    this.fileName,
+    this.createdAt,
+    this.appVersion,
+    this.formatVersion,
+    this.databaseEngine,
+    this.sizeBytes,
+    this.attachmentCount,
+    this.encrypted = true,
+    this.files = const [],
+  });
+
+  final String? path;
+  final String? fileName;
+  final DateTime? createdAt;
+  final String? appVersion;
+  final int? formatVersion;
+  final String? databaseEngine;
+  final int? sizeBytes;
+  final int? attachmentCount;
+  final bool encrypted;
+  final List<String> files;
+
+  factory BackupInspect.fromJson(Map<String, dynamic> j) => BackupInspect(
+        path: j['path'] as String?,
+        fileName: j['fileName'] as String?,
+        createdAt: _backupDate(j['createdAt']),
+        appVersion: j['appVersion'] as String?,
+        formatVersion: (j['formatVersion'] as num?)?.toInt(),
+        databaseEngine: j['databaseEngine'] as String?,
+        sizeBytes: (j['sizeBytes'] as num?)?.toInt(),
+        attachmentCount: (j['attachmentCount'] as num?)?.toInt(),
+        encrypted: j['encrypted'] != false,
+        files: (j['files'] as List<dynamic>? ?? []).map((e) => '$e').toList(),
+      );
+}

@@ -104,9 +104,10 @@ class ApiClient {
   }
 
   Future<dynamic> _send(
-    http.BaseRequest request,
-  ) async {
-    final streamed = await _client.send(request).timeout(_timeout);
+    http.BaseRequest request, {
+    Duration? timeout,
+  }) async {
+    final streamed = await _client.send(request).timeout(timeout ?? _timeout);
     final response = await http.Response.fromStream(streamed);
     if (response.statusCode >= 400) {
       _throwFor(response);
@@ -123,13 +124,15 @@ class ApiClient {
   Future<Map<String, dynamic>> postJson(
     String baseUrl,
     String path,
-    Object body,
-  ) async {
+    Object body, {
+    Duration? timeout,
+  }) async {
     try {
       final decoded = await _send(
         http.Request('POST', _uri(baseUrl, path))
           ..headers.addAll(_jsonHeaders())
           ..body = jsonEncode(body),
+        timeout: timeout,
       );
       return decoded is Map<String, dynamic> ? decoded : <String, dynamic>{};
     } on ApiException {
@@ -163,13 +166,15 @@ class ApiClient {
   Future<Map<String, dynamic>> putJson(
     String baseUrl,
     String path,
-    Map<String, dynamic> body,
-  ) async {
+    Map<String, dynamic> body, {
+    Duration? timeout,
+  }) async {
     try {
       final decoded = await _send(
         http.Request('PUT', _uri(baseUrl, path))
           ..headers.addAll(_jsonHeaders())
           ..body = jsonEncode(body),
+        timeout: timeout,
       );
       return decoded is Map<String, dynamic> ? decoded : <String, dynamic>{};
     } on ApiException {

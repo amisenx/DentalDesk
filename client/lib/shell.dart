@@ -6,6 +6,7 @@ import 'core/theme/dd_colors.dart';
 import 'features/dashboard/dashboard_page.dart';
 import 'features/finance/finance_page.dart';
 import 'features/patients/patients_page.dart';
+import 'features/backup/backup_page.dart';
 import 'features/reports/reports_page.dart';
 import 'features/sessions/sessions_page.dart';
 import 'features/settings/settings_page.dart';
@@ -28,6 +29,7 @@ class _ShellState extends State<Shell> {
     SessionsPage(),
     FinancePage(),
     ReportsPage(),
+    BackupPage(),
     SettingsPage(),
   ];
 
@@ -37,12 +39,13 @@ class _ShellState extends State<Shell> {
     (Icons.event_note_rounded, S.navSessions),
     (Icons.account_balance_wallet_rounded, S.navFinance),
     (Icons.picture_as_pdf_rounded, S.navReports),
+    (Icons.backup_rounded, S.navBackup),
     (Icons.settings_rounded, S.navSettings),
   ];
 
   static const _groups = [
     (S.navGroupWork, [0, 1, 2]),
-    (S.navGroupOffice, [3, 4, 5]),
+    (S.navGroupOffice, [3, 4, 5, 6]),
   ];
 
   void _go(int index) => setState(() => _index = index);

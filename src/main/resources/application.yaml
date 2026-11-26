@@ -42,6 +42,9 @@ dentaldesk:
   storage:
     # Where uploaded attachments (X-rays, documents, ...) are stored.
     attachment-dir: ./uploads/attachments
+  backup:
+    # Empty uses ~/Documents/DentalDesk/Backups so archives survive app uninstall.
+    default-destination: ""
   dashboard:
     # How many upcoming appointments are listed on the dashboard.
     upcoming-limit: 10

@@ -8,7 +8,8 @@ abstract final class ShellDestinations {
   static const sessions = 2;
   static const finance = 3;
   static const reports = 4;
-  static const settings = 5;
+  static const backup = 5;
+  static const settings = 6;
 }
 
 /// Exposes shell navigation to the page that is currently showing.
