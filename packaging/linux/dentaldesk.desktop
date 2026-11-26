@@ -1,0 +1,16 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=DentalDesk
+Name[fa]=دنتال‌دسک
+GenericName=Clinic management
+GenericName[fa]=مدیریت مطب
+Comment=Dental clinic patients, sessions, and reports
+Comment[fa]=بیماران، جلسات درمان و گزارش‌های مطب
+Exec=/opt/dentaldesk/bin/dentaldesk
+Icon=dentaldesk
+Terminal=false
+Categories=Office;
+StartupNotify=true
+StartupWMClass=com.example.dentaldesk
+Keywords=dental;clinic;dentist;

@@ -18,6 +18,13 @@ target/
 # Local Flutter SDK, Maven repository, debs, X11 helpers, icon tooling (~5 GB)
 .runtime/
 
+# Built installers (rebuild with packaging/build-deb.sh or packaging/windows/build-installer.ps1)
+dist/
+linux/*.deb
+windows/*.exe
+packaging/windows/payload/
+packaging/windows/app_icon.ico
+
 # ============ Local data (recreated on first app start) ============
 # SQLite database and uploaded patient attachments are runtime data
 *.db
@@ -25,6 +32,9 @@ target/
 *.db-wal
 *.db-shm
 uploads/
+.dentaldesk-backup.key
+.dentaldesk-backup-work/
+.dentaldesk-safety/
 
 # ============ Secrets / credentials / signing keys ============
 .env
