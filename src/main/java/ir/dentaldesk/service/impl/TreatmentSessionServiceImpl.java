@@ -71,12 +71,10 @@ public class TreatmentSessionServiceImpl implements TreatmentSessionService {
                 .findByPatientId(patient.getId())
                 .orElseThrow(() -> new BusinessException("dental.record.not.found"));
 
-        // A new session is a reservation: its date AND time must be
-        // strictly in the future — a past date, a past time today, or
-        // the current moment are all rejected.
-        if (dto.getTreatmentDate() == null
-                || !dto.getTreatmentDate().isAfter(LocalDateTime.now())) {
-            throw new BusinessException("treatment.session.date.past");
+        // A date and time are required. Past, present, and future are
+        // all accepted: a visit is often written down after it happened.
+        if (dto.getTreatmentDate() == null) {
+            throw new BusinessException("treatment.session.date.required");
         }
 
         TreatmentSession session = treatmentSessionMapper.toEntity(dto);
@@ -105,16 +103,6 @@ public class TreatmentSessionServiceImpl implements TreatmentSessionService {
         TreatmentSession session = findSession(sessionId);
 
         treatmentSessionMapper.updateEntity(dto, session);
-
-        // Consistent with creation: while the session is still a
-        // SCHEDULED reservation, its date+time must stay in the future.
-        // Once it is a recorded visit (any other status), the actual
-        // visit time — possibly in the past — may be entered freely.
-        if (session.getStatus() == TreatmentSessionStatus.SCHEDULED
-                && session.getTreatmentDate() != null
-                && !session.getTreatmentDate().isAfter(LocalDateTime.now())) {
-            throw new BusinessException("treatment.session.date.past");
-        }
 
         TreatmentSession savedSession =
                 treatmentSessionRepository.save(session);
@@ -248,12 +236,23 @@ public class TreatmentSessionServiceImpl implements TreatmentSessionService {
                         graceDeadline
                 );
 
+        int flipped = 0;
         for (TreatmentSession session : overdue) {
+            // A session written down after its own appointment is a
+            // backfilled record, not a booking the patient missed.
+            // Only reservations made before the appointment time are
+            // eligible for the automatic no-show.
+            LocalDateTime createdAt = session.getCreatedAt();
+            if (createdAt != null
+                    && !createdAt.isBefore(session.getTreatmentDate())) {
+                continue;
+            }
             session.setStatus(TreatmentSessionStatus.NO_SHOW);
             treatmentSessionRepository.save(session);
+            flipped++;
         }
 
-        return overdue.size();
+        return flipped;
     }
 
     @Override

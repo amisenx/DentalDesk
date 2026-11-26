@@ -46,8 +46,9 @@ public interface TreatmentSessionService {
     List<TreatmentSessionResponseDto> findByDay(LocalDate day);
 
     /**
-     * Sweeps overdue reservations: sessions still SCHEDULED whose
-     * reserved time has passed become NO_SHOW.
+     * Sweeps overdue reservations: sessions booked before their
+     * appointment and still SCHEDULED after the grace window become
+     * NO_SHOW. Sessions entered after the appointment stay as saved.
      *
      * @return the number of sessions swept.
      */

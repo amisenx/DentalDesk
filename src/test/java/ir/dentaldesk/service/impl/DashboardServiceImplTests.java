@@ -111,8 +111,7 @@ class DashboardServiceImplTests extends AbstractIntegrationTest {
 
         // A session dated 40 days ago — always an earlier Jalali month:
         // its payment belongs to that month's bucket only. Past-dated
-        // rows are persisted directly (the reservation API only allows
-        // today/future dates).
+        // rows are persisted directly.
         LocalDateTime backThen =
                 java.time.LocalDate.now().minusDays(40).atTime(12, 0);
 

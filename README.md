@@ -101,7 +101,7 @@ on `@WebMvcTest` slices with mocked services.
 - **Two-part session workflow:** a session is created in two separate
   steps.
   1. **Reservation** — only date and time are booked (`POST
-     /api/treatment-sessions` without a cost; future dates are fine).
+     /api/treatment-sessions` without a cost; any date and time is fine).
      The session starts as `SCHEDULED` with zero cost, so it adds
      nothing to the record debt.
   2. **Visit & treatment** — when the patient arrives, the visit is

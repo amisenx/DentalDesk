@@ -99,21 +99,6 @@ class _SessionFormDialogState extends State<_SessionFormDialog> {
     final treatmentDate = DateTime(gregorian.year, gregorian.month,
         gregorian.day, _time.hour, _time.minute);
 
-    // ---- Reservation rule, enforced identically from the Sessions page
-    // and the Patient section: a new session — and any session still
-    // SCHEDULED — must have a date AND time strictly in the future.
-    // Past dates, past times today and the current moment are rejected.
-    // Editing a recorded visit (any other status) may keep the actual,
-    // possibly past, visit time.
-    final reservationMustBeFuture =
-        !_isVisit || _status == TreatmentSessionStatus.scheduled;
-    if (reservationMustBeFuture && !treatmentDate.isAfter(DateTime.now())) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text(S.sessionDatePast)),
-      );
-      return;
-    }
-
     // ---- Part 2 (visit): the cost is validated and sent.
     num? cost;
     num? paid;
@@ -345,12 +330,9 @@ class _SessionFormDialogState extends State<_SessionFormDialog> {
   }
 
   Future<void> _pickDate() async {
-    // A new reservation cannot pick a past date: clamp the picker to
-    // today onwards. Editing an existing visit keeps the full range.
     final picked = await showJalaliDatePicker(
       context,
       initialDate: _date,
-      firstDate: _isVisit ? null : jalaliNow(),
     );
     if (picked != null) setState(() => _date = picked);
   }

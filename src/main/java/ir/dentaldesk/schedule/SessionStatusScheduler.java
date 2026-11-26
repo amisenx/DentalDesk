@@ -9,10 +9,11 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 /**
- * Keeps the session workflow honest over time: reservations still
- * {@code SCHEDULED} 30 minutes past their reserved hour that nobody
- * closed (completed, cancelled, started or rebooked) automatically
- * become NO_SHOW.
+ * Keeps the session workflow honest over time: reservations made
+ * before their appointment and still {@code SCHEDULED} 30 minutes
+ * past that hour, that nobody closed (completed, cancelled, started
+ * or rebooked), automatically become NO_SHOW. A session entered
+ * after its appointment is a backfilled record and is left as saved.
  *
  * <p>Only {@code SCHEDULED} sessions are ever swept — any manually
  * set state (in progress, completed, cancelled) is respected. The
