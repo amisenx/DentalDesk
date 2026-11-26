@@ -1,0 +1,114 @@
+name: Installers
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  linux:
+    name: Linux .deb
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Install Linux desktop build packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang cmake ninja-build pkg-config \
+            libgtk-3-dev liblzma-dev dpkg-dev fakeroot
+
+      - name: Enable Flutter Linux desktop
+        working-directory: client
+        run: flutter config --enable-linux-desktop
+
+      - name: Build self-contained .deb
+        run: REBUILD=1 bash packaging/build-deb.sh
+
+      - name: Stage Linux artifacts
+        run: |
+          mkdir -p artifacts/linux
+          if [ -f dist/dentaldesk_1.0.0_amd64.deb ]; then
+            cp dist/dentaldesk_1.0.0_amd64.deb artifacts/linux/
+          else
+            cp linux/application.deb artifacts/linux/dentaldesk_1.0.0_amd64.deb
+          fi
+          cp linux/uninstall.sh linux/README.md artifacts/linux/
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-installer
+          path: artifacts/linux/
+
+  windows:
+    name: Windows Inno Setup
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Enable Flutter Windows desktop
+        working-directory: client
+        run: flutter config --enable-windows-desktop
+
+      - name: Install Inno Setup
+        shell: pwsh
+        run: |
+          choco install innosetup --no-progress -y
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) {
+            $iscc = "$env:ProgramFiles\Inno Setup 6\ISCC.exe"
+          }
+          if (-not (Test-Path $iscc)) {
+            throw "Inno Setup (ISCC.exe) was not installed"
+          }
+          Write-Host "ISCC $iscc"
+
+      - name: Build self-contained setup.exe
+        shell: pwsh
+        run: powershell -ExecutionPolicy Bypass -File packaging/windows/build-installer.ps1
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-installer
+          path: windows/Application-Setup.exe
+
+  release:
+    name: GitHub Release
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: [linux, windows]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            linux-installer/*
+            windows-installer/Application-Setup.exe
